@@ -12,11 +12,13 @@ struct PhotoLibraryVideoSaver: IntercomVideoPhotoSaving {
         let isImage = LocalMediaKind(pathExtension: url.pathExtension) == .stillImage
         return await withCheckedContinuation { continuation in
             PHPhotoLibrary.shared().performChanges {
+                let request: PHAssetChangeRequest?
                 if isImage {
-                    PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: url)
+                    request = PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: url)
                 } else {
-                    PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
+                    request = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
                 }
+                request?.creationDate = Date()
             } completionHandler: { success, _ in
                 continuation.resume(returning: success)
             }

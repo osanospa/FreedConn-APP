@@ -627,7 +627,7 @@ class R1App private constructor(private val app: Application) {
                 temp.copyTo(published!!, overwrite = false)
                 temp.delete()
             }
-            published!!.setLastModified(item.timestamp)
+            published!!.setLastModified(System.currentTimeMillis())
             saveToGallery(published!!, item.isVideo)
             downloads.value = downloads.value - item.id
             remoteItems.value = remoteItems.value.filterNot { it.id == item.id }
@@ -646,9 +646,14 @@ class R1App private constructor(private val app: Application) {
         try {
             val resolver = app.contentResolver
             val collection = if (isVideo) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            val nowMs = System.currentTimeMillis()
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
                 put(MediaStore.MediaColumns.MIME_TYPE, if (isVideo) (if (file.extension.equals("mp4", true)) "video/mp4" else "video/quicktime") else "image/jpeg")
+                put(MediaStore.MediaColumns.DATE_ADDED, (nowMs / 1000).toInt())
+                put(MediaStore.MediaColumns.DATE_MODIFIED, (nowMs / 1000).toInt())
+                if (isVideo) put(MediaStore.Video.VideoColumns.DATE_TAKEN, nowMs)
+                else put(MediaStore.Images.ImageColumns.DATE_TAKEN, nowMs)
                 if (Build.VERSION.SDK_INT >= 29) put(MediaStore.MediaColumns.RELATIVE_PATH, if (isVideo) Environment.DIRECTORY_MOVIES + "/FreedConn" else Environment.DIRECTORY_PICTURES + "/FreedConn")
             }
             val uri = resolver.insert(collection, values) ?: return
