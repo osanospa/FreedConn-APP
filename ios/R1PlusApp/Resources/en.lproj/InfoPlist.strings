@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "R1-Plus";
+"NSLocalNetworkUsageDescription" = "Connect to your R1-Plus camera on its local Wi-Fi network.";
+"NSBluetoothAlwaysUsageDescription" = "Check whether your R1-Plus exposes an app-accessible Bluetooth control service.";
+"NSUserNotificationsUsageDescription" = "Remind you to prepare and check your camera before a ride.";

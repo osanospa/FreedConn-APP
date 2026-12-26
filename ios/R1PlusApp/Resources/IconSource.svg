@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="R1-Plus instrument lens and road icon">
+  <!-- Reproducible vector source. The square background has no baked corner mask. -->
+  <rect width="1024" height="1024" fill="#080b0d"/>
+  <circle cx="512" cy="468" r="340" fill="#101619" stroke="#263236" stroke-width="24"/>
+  <path d="M240 608A299 299 0 0 1 240 328" fill="none" stroke="#5f9ea0" stroke-width="58"/>
+  <path d="M784 328A299 299 0 0 1 784 608" fill="none" stroke="#5f9ea0" stroke-width="58"/>
+  <path d="M512 248 658 334 618 493 512 438Z" fill="#315d5e"/>
+  <path d="M658 334 646 502 512 594 512 438Z" fill="#234547"/>
+  <path d="M512 594 378 502 406 348 512 438Z" fill="#1b3638"/>
+  <path d="M406 348 512 248 512 438Z" fill="#467879"/>
+  <circle cx="512" cy="438" r="69" fill="#080b0d"/>
+  <circle cx="512" cy="438" r="49" fill="#132326" stroke="#78b5b5" stroke-width="12"/>
+  <path d="M482 492H542L740 914H284Z" fill="#162124"/>
+  <path d="M482 492H504L402 914H326Z" fill="#4b8587"/>
+  <path d="M520 492H542L698 914H622Z" fill="#4b8587"/>
+  <path d="M507 548H517L525 626H499Z" fill="#a8c9c9"/>
+  <path d="M494 684H530L550 824H474Z" fill="#a8c9c9"/>
+</svg>

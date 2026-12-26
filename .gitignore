@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+
+# Android / Gradle
+android/.gradle/
+android/local.properties
+android/**/build/
+android/build/
+*.apk
+*.aab
+
+# iOS / Xcode
+ios/.runtime-download/
+ios/**/xcuserdata/
+ios/**/*.xcuserstate
+ios/build/
+DerivedData/
+*.ipa
+*.dSYM.zip
+
+# Editors / local
+.idea/
+*.iml
+.vscode/
+*.log
