@@ -7696,6 +7696,38 @@
           }
         }
       }
+    },
+    "Formatting microSD card… Keep the camera powered on.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formatting microSD card… Keep the camera powered on."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formateando la tarjeta microSD… Mantené la cámara encendida."
+          }
+        }
+      }
+    },
+    "This formats the microSD card and erases all recordings. The camera may restart and stop responding for a few seconds; do not disconnect it until it finishes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This formats the microSD card and erases all recordings. The camera may restart and stop responding for a few seconds; do not disconnect it until it finishes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto formatea la tarjeta microSD y borra todas las grabaciones. La cámara puede reiniciarse y dejar de responder unos segundos; no la desconectes hasta que termine."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

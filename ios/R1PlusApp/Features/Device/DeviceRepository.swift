@@ -270,16 +270,45 @@ actor DeviceStorageReader {
         recordModeRestoredAfterLastListing = false
         do {
             _ = try? await client.request(group: 0, command: 0, payload: Data([3]))
+            try? await Task.sleep(for: .milliseconds(250))
             var payload = Data()
             payload.appendUInt32LE(SettingPolicy.formatID)
+            payload.append(UInt8(1))
             payload.append(UInt8(0))
             _ = try await client.request(group: 4, command: 1, payload: payload)
         } catch {
-            _ = await restoreRecordMode()
-            recordModeRestoredAfterLastListing = true
+            let restored = await restoreRecordMode(retryingForDownload: true)
+            recordModeRestoredAfterLastListing = restored
             return false
         }
-        try? await Task.sleep(for: .seconds(1))
+        // The camera formats the card and may briefly stop responding/restarting.
+        // Wait patiently without sending mode commands until it answers again.
+        try? await Task.sleep(for: .seconds(2))
+        var responsive = false
+        for _ in 0..<45 {
+            if Task.isCancelled { break }
+            do {
+                _ = try await client.request(group: 0, command: 3, payload: Data())
+                responsive = true
+                break
+            } catch {
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+        if !responsive {
+            recordModeRestoredAfterLastListing = false
+            return false
+        }
+        var restored = await restoreRecordMode(retryingForDownload: true)
+        if restored {
+            for _ in 0..<2 {
+                do {
+                    _ = try await client.request(group: 0, command: 4, payload: Data())
+                    break
+                } catch { try? await Task.sleep(for: .milliseconds(300)) }
+            }
+        }
+        try? await Task.sleep(for: .milliseconds(800))
         var empty = false
         do {
             _ = try await client.request(group: 0, command: 0, payload: Data([2]))
@@ -291,9 +320,24 @@ actor DeviceStorageReader {
         } catch {
             empty = false
         }
-        let restored = await restoreRecordMode()
+        if !empty {
+            if let listing = try? await readCurrentModeListingFreshAfterFormat() {
+                if case let .available(items, _) = listing, items.isEmpty {
+                    lastPlaybackListing = listing
+                    empty = true
+                }
+            }
+        }
+        restored = await restoreRecordMode(retryingForDownload: true)
+        if restored { _ = try? await client.request(group: 0, command: 4, payload: Data()) }
         recordModeRestoredAfterLastListing = restored
         return empty && restored
+    }
+
+    private func readCurrentModeListingFreshAfterFormat() async throws -> DeviceMediaListing {
+        _ = try await client.request(group: 0, command: 0, payload: Data([2]))
+        defer { Task { _ = await restoreRecordMode() } }
+        return try await readCurrentModeListing()
     }
 
     func deleteFiles(fileNums: [UInt16]) async -> IntercomDeleteOutcome {

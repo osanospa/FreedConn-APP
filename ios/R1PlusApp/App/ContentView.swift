@@ -52,7 +52,9 @@ struct ContentView: View {
                 deleteRemote: model.deleteIntercomItem,
                 deletingIDs: model.libraryDeleting,
                 deleteAllRemote: model.deleteAllIntercomItems,
-                isDeletingAll: model.isDeletingAll
+                isDeletingAll: model.isDeletingAll,
+                formatRemoteCard: model.formatIntercomCard,
+                isFormattingCard: model.isFormattingCard
             )
                 .tabItem { Label(LocalizedStringKey(PrimaryTab.library.titleKey), systemImage: PrimaryTab.library.systemImage) }
                 .tag(AppDestination.library)

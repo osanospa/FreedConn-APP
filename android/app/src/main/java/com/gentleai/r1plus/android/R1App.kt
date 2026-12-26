@@ -501,6 +501,24 @@ class R1App private constructor(private val app: Application) {
         }
     }
 
+    fun formatCard() {
+        if (!connected.value) { libraryMessage.value = "Conectá con R1-Plus para formatear la tarjeta."; return }
+        if (hasActiveDownloads()) { libraryMessage.value = "Descarga en curso. Probá al terminar."; return }
+        libraryMessage.value = "Formateando la tarjeta microSD… Mantené la cámara encendida."
+        scope.launch {
+            val ok = cameraMutex.withLock { client.formatCard() }
+            if (ok) {
+                remoteItems.value = emptyList()
+                thumbnails.value = emptyMap()
+                saveRemoteCache()
+                (thumbDir.listFiles() ?: emptyArray()).forEach { it.delete() }
+                libraryMessage.value = "Tarjeta microSD formateada"
+            } else {
+                libraryMessage.value = "No se pudo formatear la tarjeta microSD"
+            }
+        }
+    }
+
     fun deleteAll() {
         if (!connected.value) { libraryMessage.value = "Conectá con R1-Plus para borrar grabaciones."; return }
         if (hasActiveDownloads()) { libraryMessage.value = "Descarga en curso. Probá al terminar."; return }

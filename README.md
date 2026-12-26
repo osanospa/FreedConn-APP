@@ -29,12 +29,13 @@ La interfaz sigue el sistema visual de iOS también en Android: fondo agrupado n
 | Captura de fotograma desde el reproductor | ✅ | ✅ |
 | Descarga con progreso, cancelación y cola secuencial | ✅ | ✅ |
 | Guardado en la app **y en la Galería** (MediaStore / Fotos) | ✅ | ✅ |
-| Borrado individual, “Formatear SD” (verifica firmware) | ⚠️ firmware no borra | ⚠️ firmware no borra |
+| Borrado individual (verifica firmware) | ⚠️ firmware no borra | ⚠️ firmware no borra |
 | Reproductor local nativo | VideoView | AVPlayer |
 | Ajustes del `Menu.xml` real (19 entradas, 18 editables) | ✅ | ✅ |
 | Lectura/escritura con readback, rollback y cola offline | ✅ | ✅ |
 | Capacidad de referencia microSD 2 GB–2 TB + alerta 95% | ✅ | ✅ |
 | Diagnóstico de puertos locales | ✅ | ✅ |
+| Formatear SD real (`0x207`, con espera/reconexión) | ✅ | ✅ |
 | Exportar informe sanitizado | ✅ | ✅ |
 | Control de música (Apple Music / MediaSession) | ✅ MediaSession | ✅ Apple Music |
 | Descarga en segundo plano real (servicio en primer plano) | ✅ | limitado por iOS |

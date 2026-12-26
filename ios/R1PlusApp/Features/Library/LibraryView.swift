@@ -119,14 +119,14 @@ struct LibraryView: View {
             NativeVideoPlayerScreen(item: item)
         }
         .confirmationDialog(
-            "Delete all recordings from card?",
+            "Format microSD card?",
             isPresented: $showFormatConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Delete all recordings (free space)", role: .destructive) { deleteAllRemote() }
+            Button("Formatear SD", role: .destructive) { formatRemoteCard() }
             Button("Cancel", role: .cancel) { }
         } message: {
-            Text("This deletes all intercom recordings from the microSD card and cannot be undone.")
+            Text("This formats the microSD card and erases all recordings. The camera may restart and stop responding for a few seconds; do not disconnect it until it finishes.")
         }
         .confirmationDialog(
             dialogTitle,

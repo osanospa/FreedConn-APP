@@ -158,6 +158,56 @@ class R1Client(val host: String = "192.168.25.1") {
         } catch (_: Exception) { null }
     }
 
+    fun formatCard(): Boolean {
+        var entered = false
+        var formattedAck = false
+        try {
+            setMode(3)
+            entered = true
+            Thread.sleep(250)
+            val payload = java.io.ByteArrayOutputStream().apply {
+                write(GpCodec.u32le(0x207))
+                write(1)
+                write(0)
+            }.toByteArray()
+            request(4, 1, payload)
+            formattedAck = true
+        } catch (_: Exception) {
+            formattedAck = false
+        }
+        if (!formattedAck) {
+            if (entered) restoreRecordMode(8)
+            return false
+        }
+        // Wait for the camera to finish formatting and answer status again.
+        Thread.sleep(2000)
+        var responsive = false
+        for (attempt in 0 until 45) {
+            try {
+                request(0, 3)
+                responsive = true
+                break
+            } catch (_: Exception) {
+                Thread.sleep(2000)
+            }
+        }
+        if (!responsive) {
+            restoreRecordMode(8)
+            return false
+        }
+        var restored = restoreRecordMode(8)
+        if (restored) {
+            try { restartStreaming() } catch (_: Exception) { }
+        }
+        Thread.sleep(800)
+        val empty = try {
+            val items = readListing()
+            items.isEmpty()
+        } catch (_: Exception) { false }
+        if (!empty) restored = restoreRecordMode(4)
+        return empty && restored
+    }
+
     fun deleteFiles(fileNums: List<Int>): Set<Int> {
         val acknowledged = mutableSetOf<Int>()
         if (fileNums.isEmpty()) return acknowledged

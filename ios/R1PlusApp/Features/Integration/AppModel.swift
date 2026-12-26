@@ -1100,7 +1100,7 @@ final class AppModel: ObservableObject {
             return
         }
         isFormattingCard = true
-        libraryActionMessage = nil
+        libraryActionMessage = L10n.text("Formatting microSD card… Keep the camera powered on.")
         Task { [weak self] in
             guard let self else { return }
             if self.remotePlaybackPresentation != nil { self.stopRemotePlayback() }
