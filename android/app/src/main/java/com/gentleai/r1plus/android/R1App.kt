@@ -170,7 +170,7 @@ class R1App private constructor(private val app: Application) {
                 val o = arr.getJSONObject(i)
                 list.add(RemoteItem(o.getInt("listingIndex"), o.getInt("fileNum"), o.getInt("kind"), o.getString("name"), o.getLong("timestamp"), o.getLong("sizeBytes"), o.getBoolean("isVideo")))
             }
-            if (remoteItems.value.isEmpty()) remoteItems.value = normalizeItems(list)
+            if (remoteItems.value.isEmpty()) remoteItems.value = list
         } catch (_: Exception) {}
     }
 
@@ -220,10 +220,21 @@ class R1App private constructor(private val app: Application) {
 
     private fun normalizeItems(items: List<RemoteItem>): List<RemoteItem> {
         if (items.isEmpty()) return items
-        val newest = items.maxOf { it.timestamp }
-        val skew = System.currentTimeMillis() - newest
-        if (kotlin.math.abs(skew) <= 24L * 60 * 60 * 1000) return items
-        return items.map { it.copy(timestamp = it.timestamp + skew) }
+        val newestRaw = items.maxOf { it.timestamp }
+        val now = System.currentTimeMillis()
+        val hasOffset = prefs.contains("camera_clock_offset")
+        var offset = prefs.getLong("camera_clock_offset", 0L)
+        val lastRaw = if (prefs.contains("camera_last_raw_newest")) prefs.getLong("camera_last_raw_newest", 0L) else null
+        if (kotlin.math.abs(now - newestRaw) <= 24L * 60 * 60 * 1000) {
+            offset = 0L
+        } else if (!hasOffset) {
+            offset = now - newestRaw
+        } else if (lastRaw != null && newestRaw < lastRaw - 3600_000L && newestRaw < now - 24L * 60 * 60 * 1000) {
+            offset = now - newestRaw
+        }
+        prefs.edit().putLong("camera_clock_offset", offset).putLong("camera_last_raw_newest", newestRaw).apply()
+        if (kotlin.math.abs(offset) <= 1L) return items
+        return items.map { it.copy(timestamp = it.timestamp + offset) }
     }
 
     fun dateTitle(ts: Long): String = SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(Date(ts))
