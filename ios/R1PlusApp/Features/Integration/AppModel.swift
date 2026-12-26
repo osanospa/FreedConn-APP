@@ -938,24 +938,44 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             if self.remotePlaybackPresentation != nil { self.stopRemotePlayback() }
             if self.previewIsActive { await self.preview.stopAndWait() }
+            let outcome = await self.repository.storageReader.deleteFiles(fileNums: targets.map(\.fileNum))
+            if !outcome.restored {
+                _ = await self.repository.storageReader.recoverStuckPlaybackModeIfNeeded()
+            }
+            try? await Task.sleep(for: .milliseconds(300))
+            let fresh = await self.repository.storageReader.readListing()
+            let deletedFileNums = outcome.acknowledged
             var deletedCount = 0
-            for item in targets {
-                let deleted = await self.repository.storageReader.deleteFile(fileNum: item.fileNum)
-                guard deleted else { break }
+            for item in targets where deletedFileNums.contains(item.fileNum) {
                 deletedCount += 1
                 RemoteThumbnailCache.remove(fileNum: item.fileNum)
                 PlaybackFrameCache.remove(fileNum: Int(item.fileNum))
-                self.libraryThumbnails[item.listingIndex] = nil
-                self.remoteLibraryItems.removeAll { $0.id == item.id }
+            }
+            if case let .available(items, usedBytes) = fresh {
+                let remainingFileNums = Set(items.map(\.fileNum))
+                let oldByFile = Dictionary(uniqueKeysWithValues: targets.map { ($0.fileNum, self.libraryThumbnails[$0.listingIndex]) })
+                self.remoteLibraryItems = items
+                self.libraryThumbnails = [:]
+                for item in items {
+                    if let data = oldByFile[item.fileNum] ?? nil {
+                        self.libraryThumbnails[item.listingIndex] = data
+                    }
+                }
+                RemoteLibraryCache.save(items)
+                let deletedNow = targets.filter { !remainingFileNums.contains($0.fileNum) }.count
+                deletedCount = max(deletedCount, deletedNow)
+                self.storageVerification = .accessible(fileCount: UInt16(clamping: items.count), usedBytes: usedBytes)
+                self.storageIsCurrent = true
+                UserDefaults.standard.set(Int(clamping: usedBytes), forKey: Self.lastStorageBytesKey)
+                UserDefaults.standard.set(items.count, forKey: Self.lastStorageFileCountKey)
+            } else {
+                for item in targets where outcome.acknowledged.contains(item.fileNum) {
+                    self.remoteLibraryItems.removeAll { $0.id == item.id }
+                    self.libraryThumbnails[item.listingIndex] = nil
+                }
                 RemoteLibraryCache.save(self.remoteLibraryItems)
             }
             self.isDeletingAll = false
-            self.storageVerification = await self.repository.storageReader.read()
-            self.storageIsCurrent = true
-            if case let .accessible(files, used) = self.storageVerification {
-                UserDefaults.standard.set(Int(clamping: used), forKey: Self.lastStorageBytesKey)
-                UserDefaults.standard.set(Int(files), forKey: Self.lastStorageFileCountKey)
-            }
             self.refreshCardSpaceWarning()
             self.libraryState = LibraryState.compose(local: self.mediaLibrary.scan(), remote: self.remoteLibraryItems)
             self.libraryActionMessage = deletedCount > 0
@@ -1130,20 +1150,41 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             if self.remotePlaybackPresentation != nil { self.stopRemotePlayback() }
             if self.previewIsActive { await self.preview.stopAndWait() }
-            let deleted = await self.repository.storageReader.deleteFile(fileNum: item.fileNum)
+            let outcome = await self.repository.storageReader.deleteFiles(fileNums: [item.fileNum])
+            if !outcome.restored {
+                _ = await self.repository.storageReader.recoverStuckPlaybackModeIfNeeded()
+            }
+            try? await Task.sleep(for: .milliseconds(300))
+            let fresh = await self.repository.storageReader.readListing()
             self.libraryDeleting.remove(item.id)
-            if deleted {
+            var removed = false
+            if case let .available(items, usedBytes) = fresh {
+                removed = !items.contains { $0.fileNum == item.fileNum }
+                self.remoteLibraryItems = items
+                self.libraryThumbnails = [:]
+                for remaining in items {
+                    if remaining.fileNum == item.fileNum {
+                        if let data = RemoteThumbnailCache.thumbnail(fileNum: remaining.fileNum) {
+                            self.libraryThumbnails[remaining.listingIndex] = data
+                        }
+                    } else if let data = RemoteThumbnailCache.thumbnail(fileNum: remaining.fileNum) {
+                        self.libraryThumbnails[remaining.listingIndex] = data
+                    }
+                }
+                RemoteLibraryCache.save(items)
+                self.storageVerification = .accessible(fileCount: UInt16(clamping: items.count), usedBytes: usedBytes)
+                self.storageIsCurrent = true
+                UserDefaults.standard.set(Int(clamping: usedBytes), forKey: Self.lastStorageBytesKey)
+                UserDefaults.standard.set(items.count, forKey: Self.lastStorageFileCountKey)
+            } else if outcome.acknowledged.contains(item.fileNum) {
+                removed = true
+                self.remoteLibraryItems.removeAll { $0.id == item.id }
+                self.libraryThumbnails[item.listingIndex] = nil
+                RemoteLibraryCache.save(self.remoteLibraryItems)
+            }
+            if removed {
                 RemoteThumbnailCache.remove(fileNum: item.fileNum)
                 PlaybackFrameCache.remove(fileNum: Int(item.fileNum))
-                self.libraryThumbnails[item.listingIndex] = nil
-                self.remoteLibraryItems.removeAll { $0.id == item.id }
-                RemoteLibraryCache.save(self.remoteLibraryItems)
-                self.storageVerification = await self.repository.storageReader.read()
-                self.storageIsCurrent = true
-                if case let .accessible(files, used) = self.storageVerification {
-                    UserDefaults.standard.set(Int(clamping: used), forKey: Self.lastStorageBytesKey)
-                    UserDefaults.standard.set(Int(files), forKey: Self.lastStorageFileCountKey)
-                }
                 self.refreshCardSpaceWarning()
                 self.libraryState = LibraryState.compose(local: self.mediaLibrary.scan(), remote: self.remoteLibraryItems)
             } else {

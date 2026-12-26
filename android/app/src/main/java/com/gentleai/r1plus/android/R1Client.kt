@@ -158,17 +158,32 @@ class R1Client(val host: String = "192.168.25.1") {
         } catch (_: Exception) { null }
     }
 
-    fun delete(fileNum: Int): Boolean {
-        setMode(2)
+    fun deleteFiles(fileNums: List<Int>): Set<Int> {
+        val acknowledged = mutableSetOf<Int>()
+        if (fileNums.isEmpty()) return acknowledged
+        var entered = false
         try {
-            for (cmd in intArrayOf(8, 7)) {
-                try { request(3, cmd, GpCodec.u16le(fileNum)) } catch (_: Exception) { continue }
-                val remaining = readListingNoMode()
-                if (remaining.none { it.fileNum == fileNum }) return true
+            setMode(2)
+            entered = true
+            for (fileNum in fileNums) {
+                val payload = GpCodec.u16le(fileNum)
+                for (cmd in intArrayOf(7, 8)) {
+                    try {
+                        request(3, cmd, payload)
+                        acknowledged.add(fileNum)
+                        break
+                    } catch (_: Exception) { }
+                }
+                Thread.sleep(120)
             }
-            return false
-        } finally { restoreRecordMode() }
+        } catch (_: Exception) {
+        } finally {
+            if (entered) restoreRecordMode(8)
+        }
+        return acknowledged
     }
+
+    fun delete(fileNum: Int): Boolean = deleteFiles(listOf(fileNum)).contains(fileNum)
 
     private fun readListingNoMode(): List<RemoteItem> {
         // current mode already playback; reuse page reading without mode switch

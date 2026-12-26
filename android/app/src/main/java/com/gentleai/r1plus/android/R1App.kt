@@ -481,32 +481,58 @@ class R1App private constructor(private val app: Application) {
 
     // ---- listing / delete / capacity ----
     fun deleteItem(item: RemoteItem) {
-        if (!connected.value || hasActiveDownloads()) { libraryMessage.value = "Descarga en curso. Probá al terminar."; return }
+        if (!connected.value) { libraryMessage.value = "Conectá con R1-Plus para borrar grabaciones."; return }
+        if (hasActiveDownloads()) { libraryMessage.value = "Descarga en curso. Probá al terminar."; return }
+        libraryMessage.value = "Borrando grabación…"
         scope.launch {
-            val ok = cameraMutex.withLock { client.delete(item.fileNum) }
-            if (ok) {
+            val acked = cameraMutex.withLock { client.deleteFiles(listOf(item.fileNum)) }
+            Thread.sleep(300)
+            val fresh = try { cameraMutex.withLock { client.readListing() } } catch (_: Exception) { null }
+            if (fresh != null) {
+                val removed = fresh.none { it.fileNum == item.fileNum }
+                remoteItems.value = fresh
+                saveRemoteCache()
+                thumbnails.value = emptyMap()
+                requestVisibleThumbnails(fresh)
+                if (removed) {
+                    File(thumbDir, "thumb_${item.fileNum}.jpg").delete()
+                    libraryMessage.value = "Grabación eliminada de la tarjeta"
+                } else libraryMessage.value = "No se pudo eliminar la grabación"
+            } else if (acked.contains(item.fileNum)) {
                 remoteItems.value = remoteItems.value.filterNot { it.id == item.id }
                 saveRemoteCache()
+                thumbnails.value = thumbnails.value - item.listingIndex
                 File(thumbDir, "thumb_${item.fileNum}.jpg").delete()
                 libraryMessage.value = "Grabación eliminada de la tarjeta"
-            } else libraryMessage.value = "No se pudo eliminar la grabación"
+            } else {
+                libraryMessage.value = "No se pudo eliminar la grabación"
+            }
         }
     }
 
     fun deleteAll() {
-        if (!connected.value || hasActiveDownloads()) { libraryMessage.value = "Descarga en curso. Probá al terminar."; return }
+        if (!connected.value) { libraryMessage.value = "Conectá con R1-Plus para borrar grabaciones."; return }
+        if (hasActiveDownloads()) { libraryMessage.value = "Descarga en curso. Probá al terminar."; return }
         val targets = remoteItems.value
         if (targets.isEmpty()) return
+        libraryMessage.value = "Borrando grabaciones de la tarjeta…"
         scope.launch {
-            var count = 0
+            val acked = cameraMutex.withLock { client.deleteFiles(targets.map { it.fileNum }) }
+            Thread.sleep(300)
+            val fresh = try { cameraMutex.withLock { client.readListing() } } catch (_: Exception) { null }
+            val remaining = fresh ?: remoteItems.value.filterNot { acked.contains(it.fileNum) }
+            val remainingNums = remaining.map { it.fileNum }.toSet()
+            val deleted = targets.count { !remainingNums.contains(it.fileNum) }
+            remoteItems.value = remaining
+            saveRemoteCache()
+            if (fresh != null) requestVisibleThumbnails(remaining)
             for (item in targets) {
-                if (cameraMutex.withLock { client.delete(item.fileNum) }) {
-                    count++
-                    remoteItems.value = remoteItems.value.filterNot { it.id == item.id }
-                    saveRemoteCache()
-                } else break
+                if (!remainingNums.contains(item.fileNum)) {
+                    File(thumbDir, "thumb_${item.fileNum}.jpg").delete()
+                }
             }
-            libraryMessage.value = if (count > 0) "Se borraron $count grabaciones de la microSD" else "No se pudo borrar la tarjeta"
+            libraryMessage.value = if (deleted > 0)
+                "Se borraron $deleted grabaciones de la microSD" else "No se pudo borrar la tarjeta"
         }
     }
 

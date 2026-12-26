@@ -138,6 +138,22 @@ final class IntercomDownloadTests: XCTestCase {
     private func setFailRestore(_ client: FakeIntercomDownloadClient) async {
         await client.setFailRestore()
     }
+
+    func testDeleteFilesAcknowledgesAndRestoresRecordMode() async throws {
+        let client = FakeIntercomDownloadClient()
+        let reader = DeviceStorageReader(client: client, restoreRetryDelays: [])
+        let outcome = await reader.deleteFiles(fileNums: [8, 2])
+        XCTAssertEqual(outcome.acknowledged, Set<UInt16>([8, 2]))
+        XCTAssertTrue(outcome.restored)
+        let requests = await client.recordedRequests()
+        XCTAssertEqual(requests.first?.payload, Data([2]))
+        let deletePayloads = requests.filter { $0.group == 3 && ($0.command == 7 || $0.command == 8) }.map(\.payload)
+        XCTAssertEqual(deletePayloads, [Data([8, 0]), Data([2, 0])])
+        XCTAssertEqual(requests.last?.group, 0)
+        XCTAssertEqual(requests.last?.command, 0)
+        XCTAssertEqual(requests.last?.payload, Data([0]))
+    }
+
 }
 
 private extension FakeIntercomDownloadClient {

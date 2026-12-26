@@ -17,6 +17,11 @@ enum IntercomDownloadOutcome: Equatable, Sendable {
     case unavailable
 }
 
+struct IntercomDeleteOutcome: Equatable, Sendable {
+    let acknowledged: Set<UInt16>
+    let restored: Bool
+}
+
 private final class IntercomDownloadSink: @unchecked Sendable {
     private let lock = NSLock()
     private let handle: FileHandle
@@ -291,36 +296,46 @@ actor DeviceStorageReader {
         return empty && restored
     }
 
-    func deleteFile(fileNum: UInt16) async -> Bool {
+    func deleteFiles(fileNums: [UInt16]) async -> IntercomDeleteOutcome {
         await acquireOperation()
         defer { releaseOperation() }
         recordModeRestoredAfterLastListing = false
-        var removed = false
-        do {
-            _ = try await client.request(group: 0, command: 0, payload: Data([2]))
-            var payload = Data()
-            payload.appendUInt16LE(fileNum)
-            for command: UInt8 in [8, 7] {
-                do {
-                    _ = try await client.request(group: 3, command: command, payload: payload)
-                } catch {
-                    continue
+        var acknowledged: Set<UInt16> = []
+        if !fileNums.isEmpty {
+            do {
+                _ = try await client.request(group: 0, command: 0, payload: Data([2]))
+                for fileNum in fileNums {
+                    if Task.isCancelled { break }
+                    var payload = Data()
+                    payload.appendUInt16LE(fileNum)
+                    var deleted = false
+                    for command: UInt8 in [7, 8] {
+                        do {
+                            _ = try await client.request(group: 3, command: command, payload: payload)
+                            deleted = true
+                            break
+                        } catch {
+                            continue
+                        }
+                    }
+                    if deleted {
+                        acknowledged.insert(fileNum)
+                        try? await Task.sleep(for: .milliseconds(120))
+                    }
                 }
-                if let listing = try? await readCurrentModeListing(),
-                   case let .available(items, _) = listing,
-                   !items.contains(where: { $0.fileNum == fileNum }) {
-                    lastPlaybackListing = listing
-                    removed = true
-                    break
-                }
+            } catch {
+                // Still restore record mode below.
             }
-        } catch {
-            removed = false
         }
-        let restored = await restoreRecordMode()
+        let restored = await restoreRecordMode(retryingForDownload: true)
         recordModeRestoredAfterLastListing = restored
         if !restored { _ = await restoreRecordMode() }
-        return removed
+        return IntercomDeleteOutcome(acknowledged: acknowledged, restored: restored)
+    }
+
+    func deleteFile(fileNum: UInt16) async -> Bool {
+        let outcome = await deleteFiles(fileNums: [fileNum])
+        return outcome.acknowledged.contains(fileNum) && outcome.restored
     }
 
     func forceRecordModeAndRestartStreaming() async -> Bool {
