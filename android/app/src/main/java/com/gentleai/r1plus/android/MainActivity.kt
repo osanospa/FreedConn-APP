@@ -715,7 +715,7 @@ private fun LibraryScreen(app: R1App) {
                 if (!connected) Text("Las capturas locales aparecen aquí.", fontSize = 15.sp, color = IOS.secondary)
             }
         }
-        if (remote.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+        if (connected) item(span = { GridItemSpan(maxLineSpan) }) {
             Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
                 Text("Formatear SD", color = IOS.red, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clickable { showDeleteAll = true }.padding(horizontal = 20.dp, vertical = 12.dp))

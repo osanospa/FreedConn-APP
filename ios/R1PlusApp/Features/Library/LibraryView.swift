@@ -16,6 +16,7 @@ struct LibraryView: View {
     var isDeletingAll: Bool = false
     var formatRemoteCard: () -> Void = {}
     var isFormattingCard: Bool = false
+    var canFormatCard: Bool = true
     @State private var presentation: LibraryPresentation
     @State private var selectedDay: Date?
     @State private var playingItem: LocalMediaItem?
@@ -42,6 +43,7 @@ struct LibraryView: View {
         isDeletingAll: Bool = false,
         formatRemoteCard: @escaping () -> Void = {},
         isFormattingCard: Bool = false,
+        canFormatCard: Bool = true,
         presentationStore: LibraryPresentationStore = LibraryPresentationStore(),
         calendar: Calendar = .current,
         locale: Locale = .current
@@ -61,6 +63,7 @@ struct LibraryView: View {
         self.isDeletingAll = isDeletingAll
         self.formatRemoteCard = formatRemoteCard
         self.isFormattingCard = isFormattingCard
+        self.canFormatCard = canFormatCard
         self.presentationStore = presentationStore
         self.calendar = calendar
         self.locale = locale
@@ -204,7 +207,11 @@ struct LibraryView: View {
 
             daySelector(days: days, activeDay: activeDay)
             if let activeDay {
-                mediaCollection(activeDay.items, showFormat: !remoteItems.isEmpty)
+                mediaCollection(activeDay.items, showFormat: canFormatCard)
+            } else if canFormatCard {
+                ScrollView {
+                    formatCardButton.padding()
+                }
             }
 
         }
