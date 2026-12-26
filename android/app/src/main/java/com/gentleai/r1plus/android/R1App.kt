@@ -253,6 +253,7 @@ class R1App private constructor(private val app: Application) {
                 connected.value = true
                 connectionMessage.value = "Conectado"
                 libraryMessage.value = null
+                cameraMutex.withLock { client.syncClock() }
                 loadSettings()
                 if (tab.value == R1Tab.LIBRARY) loadLibrary()
                 if (tab.value == R1Tab.RIDE) startPreviewIfAllowed()
@@ -528,6 +529,7 @@ class R1App private constructor(private val app: Application) {
         scope.launch {
             val ok = cameraMutex.withLock { client.formatCard() }
             if (ok) {
+                cameraMutex.withLock { client.syncClock() }
                 remoteItems.value = emptyList()
                 thumbnails.value = emptyMap()
                 saveRemoteCache()

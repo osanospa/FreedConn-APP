@@ -78,6 +78,24 @@ class R1Client(val host: String = "192.168.25.1") {
         return total
     }
 
+    fun syncClock(calendar: java.util.Calendar = java.util.Calendar.getInstance()): Boolean {
+        return try {
+            val payload = ByteArray(17)
+            "GPVENDOR".toByteArray(Charsets.US_ASCII).copyInto(payload, 0)
+            payload[8] = 0; payload[9] = 0
+            val year = calendar.get(java.util.Calendar.YEAR)
+            payload[10] = (year and 0xff).toByte()
+            payload[11] = ((year shr 8) and 0xff).toByte()
+            payload[12] = (calendar.get(java.util.Calendar.MONTH) + 1).toByte()
+            payload[13] = calendar.get(java.util.Calendar.DAY_OF_MONTH).toByte()
+            payload[14] = calendar.get(java.util.Calendar.HOUR_OF_DAY).toByte()
+            payload[15] = calendar.get(java.util.Calendar.MINUTE).toByte()
+            payload[16] = calendar.get(java.util.Calendar.SECOND).toByte()
+            request(0xFF, 0x00, payload)
+            true
+        } catch (_: Exception) { false }
+    }
+
     fun status(): String = String(request(0, 3, timeoutMs = 2000).trimTrailingNul(), Charsets.UTF_8)
     fun setMode(mode: Int) { request(0, 0, byteArrayOf(mode.toByte())) }
     fun restartStreaming() { request(0, 4) }
@@ -225,7 +243,7 @@ class R1Client(val host: String = "192.168.25.1") {
             session.exchange(0, 0, byteArrayOf(2))
             for (fileNum in fileNums) {
                 val payload = GpCodec.u16le(fileNum)
-                for (cmd in intArrayOf(7, 8)) {
+                for (cmd in intArrayOf(8)) {
                     try {
                         session.exchange(3, cmd, payload)
                         acknowledged.add(fileNum)

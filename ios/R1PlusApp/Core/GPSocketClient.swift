@@ -51,7 +51,7 @@ actor GPSocketClient: DeviceClient {
             for fileNum in fileNumbers {
                 var payload = Data()
                 payload.appendUInt16LE(fileNum)
-                for command: UInt8 in [7, 8] {
+                for command: UInt8 in [8] {
                     do {
                         _ = try session.exchange(group: 3, command: command, payload: payload)
                         acknowledged.insert(fileNum)

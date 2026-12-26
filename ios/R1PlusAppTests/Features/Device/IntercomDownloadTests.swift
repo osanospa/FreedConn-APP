@@ -154,6 +154,23 @@ final class IntercomDownloadTests: XCTestCase {
         XCTAssertEqual(requests.last?.payload, Data([0]))
     }
 
+
+    func testSyncClockSendsOfficialVendorPayload() async {
+        let client = FakeIntercomDownloadClient()
+        let reader = DeviceStorageReader(client: client)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 26, hour: 9, minute: 8, second: 7))!
+        let ok = await reader.syncClock(date: date)
+        XCTAssertTrue(ok)
+        let requests = await client.recordedRequests()
+        let request = requests.first { $0.group == 0xFF && $0.command == 0 }
+        XCTAssertEqual(request?.payload.prefix(10), Data("GPVENDOR".utf8) + Data([0, 0]))
+        let payload = request?.payload ?? Data()
+        XCTAssertEqual(payload.count, 17)
+        XCTAssertEqual(try payload.readUInt16LE(at: 10), 2026)
+        XCTAssertEqual(Array(payload.suffix(5)), [12, 26, 9, 8, 7])
+    }
 }
 
 private extension FakeIntercomDownloadClient {

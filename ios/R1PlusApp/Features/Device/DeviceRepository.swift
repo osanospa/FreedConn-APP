@@ -358,7 +358,7 @@ actor DeviceStorageReader {
                     var payload = Data()
                     payload.appendUInt16LE(fileNum)
                     var deleted = false
-                    for command: UInt8 in [7, 8] {
+                    for command: UInt8 in [8] {
                         do {
                             _ = try await client.request(group: 3, command: command, payload: payload)
                             deleted = true
@@ -385,6 +385,30 @@ actor DeviceStorageReader {
     func deleteFile(fileNum: UInt16) async -> Bool {
         let outcome = await deleteFiles(fileNums: [fileNum])
         return outcome.acknowledged.contains(fileNum) && outcome.restored
+    }
+
+    /// Official SDK vendor command: "GPVENDOR" + 2 reserved + u16LE year + month/day/hour/minute/second.
+    func syncClock(date: Date = Date()) async -> Bool {
+        await acquireOperation()
+        defer { releaseOperation() }
+        var payload = Data("GPVENDOR".utf8)
+        payload.append(contentsOf: [0, 0])
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+        let year = UInt16(parts.year ?? 2026)
+        payload.appendUInt16LE(year)
+        payload.append(UInt8(clamping: parts.month ?? 1))
+        payload.append(UInt8(clamping: parts.day ?? 1))
+        payload.append(UInt8(clamping: parts.hour ?? 0))
+        payload.append(UInt8(clamping: parts.minute ?? 0))
+        payload.append(UInt8(clamping: parts.second ?? 0))
+        do {
+            _ = try await client.request(group: 0xFF, command: 0x00, payload: payload)
+            return true
+        } catch {
+            return false
+        }
     }
 
     func forceRecordModeAndRestartStreaming() async -> Bool {

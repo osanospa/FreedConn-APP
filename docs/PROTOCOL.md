@@ -89,6 +89,15 @@ Para reproducir una grabación en baja resolución la secuencia verificada es:
 
 Si se envía `StartPlayback` antes de abrir RTSP, por HTTP MJPEG o con control TCP efímero, la cámara no entrega cuadros y puede quedar con LED verde fijo.
 
+## 2.1 Sincronización de hora (vendor command)
+
+El SDK oficial de Generalplus (`GoPlusCam_SDK`) expone un comando de proveedor para poner el reloj de la cámara:
+
+- Grupo `0xFF`, comando `0x00`.
+- Payload de 17 bytes: ASCII `GPVENDOR` (8 bytes) + 2 bytes reservados `00 00` + `u16 LE year` + `month` + `day` + `hour` + `minute` + `second` (hora local del teléfono).
+- La app lo envía automáticamente al conectar/refrescar y después de formatear, antes de listar/descargar. Así el RTC de la cámara queda correcto y las grabaciones de varios días sin Wi‑Fi conservan la fecha/hora.
+- Bluetooth del R1‑Plus es sólo audio clásico (HFP/A2DP/AVRCP), sin BLE/SPP/AT público para reloj; la sincronización va por Wi‑Fi GPSOCKET.
+
 ## 3. RTSP / RTP JPEG
 
 - Control RTSP por TCP persistente, con `GET_PARAMETER` cada ~4 s como keepalive.

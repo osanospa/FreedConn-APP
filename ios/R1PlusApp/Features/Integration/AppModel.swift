@@ -1113,6 +1113,7 @@ final class AppModel: ObservableObject {
             let formatted = await self.repository.storageReader.formatCard()
             self.isFormattingCard = false
             if formatted {
+                _ = await self.repository.storageReader.syncClock()
                 let cleared = self.remoteLibraryItems
                 for item in cleared {
                     RemoteThumbnailCache.remove(fileNum: item.fileNum)
@@ -1661,6 +1662,7 @@ final class AppModel: ObservableObject {
         remap()
         await repository.connect()
         if case .connected = repository.state {
+            _ = await repository.storageReader.syncClock()
             if let fallback = SafeDeviceConfigurationReader.fallbackSettings() {
                 safeSettings = fallback
                 settingsPhase = .loaded
@@ -2297,6 +2299,7 @@ final class AppModel: ObservableObject {
             localStorageUsage: mediaLibrary.storageUsage()
         )
     }
+
 
 
 

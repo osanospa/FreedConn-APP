@@ -22,6 +22,7 @@ La interfaz sigue el sistema visual de iOS también en Android: fondo agrupado n
 | Función | Android | iOS |
 | --- | --- | --- |
 | Estado de conexión Wi‑Fi/BT (verde/azul, mixto en diagonal) | ✅ | ✅ |
+| Sincronización automática del reloj de la cámara por Wi‑Fi (`GPVENDOR`) | ✅ | ✅ |
 | Vista previa RTSP UDP en vivo | ✅ | ✅ |
 | Biblioteca local + grabaciones de la microSD (listado paginado) | ✅ | ✅ |
 | Miniaturas reales con caché en disco | ✅ | ✅ |
