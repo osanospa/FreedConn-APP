@@ -1,4 +1,4 @@
-# R1-Plus Ride Console — Android & iOS
+# FreedConn APP — Android & iOS
 
 Aplicación nativa para aprovechar tu **FreedConn R1‑Plus** desde el teléfono: vista previa de la cámara, biblioteca de la microSD, reproducción en streaming, descarga de grabaciones a la galería, ajustes del menú de la cámara, diagnóstico y estado de conexión Wi‑Fi/Bluetooth, además de control de música.
 

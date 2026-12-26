@@ -16,4 +16,4 @@
 
 ## Reportar una vulnerabilidad
 
-Abrí un [security advisory privado](https://github.com/osanospa/freedconn-r1plus-ride-console/security/advisories/new) en GitHub o contactá a [@osanospa](https://github.com/osanospa) sin publicar datos sensibles en un issue público. Incluí versión de la app, plataforma, pasos de reproducción y el impacto; no adjuntes contraseñas Wi‑Fi reales, capturas con datos personales ni logs sin sanitizar.
+Abrí un [security advisory privado](https://github.com/osanospa/FreedConn-APP/security/advisories/new) en GitHub o contactá a [@osanospa](https://github.com/osanospa) sin publicar datos sensibles en un issue público. Incluí versión de la app, plataforma, pasos de reproducción y el impacto; no adjuntes contraseñas Wi‑Fi reales, capturas con datos personales ni logs sin sanitizar.
