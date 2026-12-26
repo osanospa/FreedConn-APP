@@ -362,7 +362,7 @@ final class AppModel: ObservableObject {
         }
         observeIntegrationServices()
         remap()
-        let cached = remoteCacheEnabled ? RemoteLibraryCache.load() : []
+        let cached = remoteCacheEnabled ? Self.normalizedTimestamps(RemoteLibraryCache.load()) : []
         if !cached.isEmpty {
             remoteLibraryItems = cached
             for item in cached where libraryThumbnails[item.listingIndex] == nil {
@@ -951,7 +951,7 @@ final class AppModel: ObservableObject {
             let probe = await self.repository.storageReader.deleteFiles(fileNums: [first.fileNum])
             if !probe.restored { _ = await self.repository.storageReader.recoverStuckPlaybackModeIfNeeded() }
             try? await Task.sleep(for: .milliseconds(900))
-            var fresh = await self.repository.storageReader.readListing()
+            var fresh = self.normalizedListing(await self.repository.storageReader.readListing())
             if self.listingStillContains(first.fileNum, fresh) || !probe.acknowledged.contains(first.fileNum) {
                 self.isDeletingAll = false
                 self.libraryActionMessage = L10n.text("This R1-Plus firmware acknowledges delete but does not remove recordings. Format the microSD from the camera menu.")
@@ -964,7 +964,7 @@ final class AppModel: ObservableObject {
                 acknowledged.formUnion(batch.acknowledged)
                 if !batch.restored { _ = await self.repository.storageReader.recoverStuckPlaybackModeIfNeeded() }
                 try? await Task.sleep(for: .milliseconds(900))
-                fresh = await self.repository.storageReader.readListing()
+                fresh = self.normalizedListing(await self.repository.storageReader.readListing())
             }
             let oldByFile = Dictionary(uniqueKeysWithValues: targets.map { ($0.fileNum, self.libraryThumbnails[$0.listingIndex]) })
             var deletedCount = 0
@@ -1174,7 +1174,7 @@ final class AppModel: ObservableObject {
             let outcome = await self.repository.storageReader.deleteFiles(fileNums: [item.fileNum])
             if !outcome.restored { _ = await self.repository.storageReader.recoverStuckPlaybackModeIfNeeded() }
             try? await Task.sleep(for: .milliseconds(900))
-            let fresh = await self.repository.storageReader.readListing()
+            let fresh = self.normalizedListing(await self.repository.storageReader.readListing())
             self.libraryDeleting.remove(item.id)
             let removed: Bool
             switch fresh {
@@ -1284,10 +1284,34 @@ final class AppModel: ObservableObject {
 
     private var lastKnownListing: DeviceMediaListing = .unavailable
 
+    private static func normalizedTimestamps(_ items: [RemoteIntercomMediaItem]) -> [RemoteIntercomMediaItem] {
+        guard let newest = items.map(\.timestamp).max() else { return items }
+        let now = Date()
+        let skew = now.timeIntervalSince(newest)
+        guard abs(skew) > 24 * 60 * 60 else { return items }
+        return items.map { item in
+            RemoteIntercomMediaItem(
+                listingIndex: item.listingIndex,
+                fileNum: item.fileNum,
+                name: item.name,
+                kind: item.kind,
+                timestamp: item.timestamp.addingTimeInterval(skew),
+                sizeBytes: item.sizeBytes
+            )
+        }
+    }
+
+    private func normalizedListing(_ listing: DeviceMediaListing) -> DeviceMediaListing {
+        guard case let .available(items, usedBytes) = listing else { return listing }
+        let normalized = Self.normalizedTimestamps(items)
+        return .available(items: normalized, usedBytes: usedBytes)
+    }
+
     private func applyLibraryListing(_ listing: DeviceMediaListing, local: LibraryState? = nil) {
         let localState = local ?? mediaLibrary.scan()
-        lastKnownListing = listing
-        switch listing {
+        let normalized = normalizedListing(listing)
+        lastKnownListing = normalized
+        switch normalized {
         case .unavailable:
             break
         case let .available(items, _):

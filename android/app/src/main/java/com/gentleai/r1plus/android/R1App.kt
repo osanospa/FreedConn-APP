@@ -170,7 +170,7 @@ class R1App private constructor(private val app: Application) {
                 val o = arr.getJSONObject(i)
                 list.add(RemoteItem(o.getInt("listingIndex"), o.getInt("fileNum"), o.getInt("kind"), o.getString("name"), o.getLong("timestamp"), o.getLong("sizeBytes"), o.getBoolean("isVideo")))
             }
-            if (remoteItems.value.isEmpty()) remoteItems.value = list
+            if (remoteItems.value.isEmpty()) remoteItems.value = normalizeItems(list)
         } catch (_: Exception) {}
     }
 
@@ -216,6 +216,14 @@ class R1App private constructor(private val app: Application) {
             }
             localThumbs.value = map
         }
+    }
+
+    private fun normalizeItems(items: List<RemoteItem>): List<RemoteItem> {
+        if (items.isEmpty()) return items
+        val newest = items.maxOf { it.timestamp }
+        val skew = System.currentTimeMillis() - newest
+        if (kotlin.math.abs(skew) <= 24L * 60 * 60 * 1000) return items
+        return items.map { it.copy(timestamp = it.timestamp + skew) }
     }
 
     fun dateTitle(ts: Long): String = SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(Date(ts))
@@ -316,7 +324,7 @@ class R1App private constructor(private val app: Application) {
         libraryMessage.value = null
         scope.launch {
             try {
-                val items = cameraMutex.withLock { client.readListing() }
+                val items = normalizeItems(cameraMutex.withLock { client.readListing() })
                 remoteItems.value = items
                 saveRemoteCache()
                 libraryMessage.value = null
@@ -487,7 +495,8 @@ class R1App private constructor(private val app: Application) {
         scope.launch {
             cameraMutex.withLock { client.deleteFiles(listOf(item.fileNum)) }
             Thread.sleep(900)
-            val fresh = try { cameraMutex.withLock { client.readListing() } } catch (_: Exception) { null }
+            val freshRaw = try { cameraMutex.withLock { client.readListing() } } catch (_: Exception) { null }
+            val fresh = freshRaw?.let { normalizeItems(it) }
             if (fresh != null && fresh.none { it.fileNum == item.fileNum }) {
                 remoteItems.value = fresh
                 saveRemoteCache()
@@ -529,7 +538,8 @@ class R1App private constructor(private val app: Application) {
             val first = targets.first()
             cameraMutex.withLock { client.deleteFiles(listOf(first.fileNum)) }
             Thread.sleep(900)
-            val probeListing = try { cameraMutex.withLock { client.readListing() } } catch (_: Exception) { null }
+            val probeRaw = try { cameraMutex.withLock { client.readListing() } } catch (_: Exception) { null }
+            val probeListing = probeRaw?.let { normalizeItems(it) }
             if (probeListing == null || probeListing.any { it.fileNum == first.fileNum }) {
                 libraryMessage.value = "Este firmware del R1-Plus confirma el borrado pero no elimina las grabaciones. Formateá la microSD desde el menú de la cámara."
                 return@launch
@@ -539,7 +549,8 @@ class R1App private constructor(private val app: Application) {
                 cameraMutex.withLock { client.deleteFiles(rest.map { it.fileNum }) }
                 Thread.sleep(900)
             }
-            val fresh = try { cameraMutex.withLock { client.readListing() } } catch (_: Exception) { null }
+            val freshRaw = try { cameraMutex.withLock { client.readListing() } } catch (_: Exception) { null }
+            val fresh = freshRaw?.let { normalizeItems(it) }
             val remaining = fresh ?: remoteItems.value.filterNot { it.fileNum == first.fileNum }
             val remainingNums = remaining.map { it.fileNum }.toSet()
             val deleted = targets.count { !remainingNums.contains(it.fileNum) }
