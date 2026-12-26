@@ -7728,6 +7728,38 @@
           }
         }
       }
+    },
+    "Delete from app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete from app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar de la app"
+          }
+        }
+      }
+    },
+    "Recording deleted from app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording deleted from app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabación eliminada de la app"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

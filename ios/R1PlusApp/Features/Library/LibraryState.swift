@@ -279,6 +279,12 @@ actor LibraryThumbnailCache {
         self.generate = generate
     }
 
+    func remove(id: String) {
+        cache[id] = nil
+        tasks[id]?.cancel()
+        tasks[id] = nil
+    }
+
     func thumbnail(for item: LocalMediaItem) async -> Data? {
         if let cached = cache[item.id] { return cached }
         let task: Task<Data?, Never>

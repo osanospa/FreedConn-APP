@@ -812,7 +812,12 @@ class R1App private constructor(private val app: Application) {
     }
 
     fun deleteLocal(item: LocalMedia) {
-        try { item.file.delete(); refreshLocal() } catch (_: Exception) {}
+        try {
+            if (item.file.delete()) {
+                localThumbs.value = localThumbs.value - item.file.absolutePath
+                refreshLocal()
+            }
+        } catch (_: Exception) {}
     }
 
     // ---- Wi-Fi direct request (Android advantage) ----

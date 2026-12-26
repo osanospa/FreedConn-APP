@@ -625,6 +625,7 @@ private fun LibraryScreen(app: R1App) {
     val columns by app.libraryColumns.collectAsState()
     var actionItem by remember { mutableStateOf<RemoteItem?>(null) }
     var localPlay by remember { mutableStateOf<LocalMedia?>(null) }
+    var localAction by remember { mutableStateOf<LocalMedia?>(null) }
     var showDeleteAll by remember { mutableStateOf(false) }
     val allDays = remember(remote, local) {
         val days = mutableListOf<Long>()
@@ -701,7 +702,7 @@ private fun LibraryScreen(app: R1App) {
         gridItems(localDay, span = { GridItemSpan(if (listMode) maxLineSpan else 1) }) { item ->
             val bytes = localThumbs[item.file.absolutePath]
             val bmp = remember(bytes) { bytes?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() } }
-            MediaTile(item.title, bmp, item.isVideo, listMode, null) { localPlay = item }
+            MediaTile(item.title, bmp, item.isVideo, listMode, null) { localAction = item }
         }
         gridItems(remoteDay, span = { GridItemSpan(if (listMode) maxLineSpan else 1) }) { item ->
             val bytes = thumbs[item.listingIndex]
@@ -748,6 +749,19 @@ private fun LibraryScreen(app: R1App) {
             text = { Text("Esto borra todas las grabaciones de la tarjeta microSD y no se puede deshacer.", color = IOS.secondary) },
             confirmButton = { TextButton({ showDeleteAll = false; app.deleteAll() }) { Text("Formatear SD", color = IOS.red) } },
             dismissButton = { TextButton({ showDeleteAll = false }) { Text("Cancelar", color = IOS.blue) } }
+        )
+    }
+    localAction?.let { media ->
+        AlertDialog(
+            onDismissRequest = { localAction = null }, containerColor = IOS.card,
+            title = { Text(media.title, color = IOS.label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    DialogAction("Ver") { localAction = null; localPlay = media }
+                    DialogAction("Eliminar de la app", IOS.red) { localAction = null; app.deleteLocal(media) }
+                }
+            },
+            confirmButton = { TextButton({ localAction = null }) { Text("Cerrar", color = IOS.blue, fontSize = 17.sp) } }
         )
     }
     localPlay?.let { media ->

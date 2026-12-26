@@ -1137,6 +1137,20 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func deleteLocalItem(_ item: LocalMediaItem) {
+        let directory = mediaLibrary.directory.standardizedFileURL
+        let file = item.fileURL.standardizedFileURL
+        guard file.deletingLastPathComponent() == directory else { return }
+        do {
+            try FileManager.default.removeItem(at: file)
+            libraryActionMessage = L10n.text("Recording deleted from app")
+            libraryState = LibraryState.compose(local: mediaLibrary.scan(), remote: remoteLibraryItems)
+            Task { await LibraryThumbnailCache.shared.remove(id: item.id) }
+        } catch {
+            libraryActionMessage = L10n.text("Recording could not be deleted")
+        }
+    }
+
     func captureLiveSnapshot() {
         guard case let .live(jpegData, _, _) = preview.state else { return }
         let directory = mediaLibrary.directory

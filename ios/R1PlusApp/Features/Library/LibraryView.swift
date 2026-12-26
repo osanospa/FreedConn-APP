@@ -17,6 +17,7 @@ struct LibraryView: View {
     var formatRemoteCard: () -> Void = {}
     var isFormattingCard: Bool = false
     var canFormatCard: Bool = true
+    var deleteLocal: (LocalMediaItem) -> Void = { _ in }
     @State private var presentation: LibraryPresentation
     @State private var selectedDay: Date?
     @State private var playingItem: LocalMediaItem?
@@ -44,6 +45,7 @@ struct LibraryView: View {
         formatRemoteCard: @escaping () -> Void = {},
         isFormattingCard: Bool = false,
         canFormatCard: Bool = true,
+        deleteLocal: @escaping (LocalMediaItem) -> Void = { _ in },
         presentationStore: LibraryPresentationStore = LibraryPresentationStore(),
         calendar: Calendar = .current,
         locale: Locale = .current
@@ -64,6 +66,7 @@ struct LibraryView: View {
         self.formatRemoteCard = formatRemoteCard
         self.isFormattingCard = isFormattingCard
         self.canFormatCard = canFormatCard
+        self.deleteLocal = deleteLocal
         self.presentationStore = presentationStore
         self.calendar = calendar
         self.locale = locale
@@ -158,6 +161,7 @@ struct LibraryView: View {
             if LocalMediaKind(pathExtension: local.fileURL.pathExtension) == .video {
                 Button("Watch") { playingItem = local }
             }
+            Button("Delete from app", role: .destructive) { deleteLocal(local) }
         case let .remote(remote):
             switch downloadStates[remote.id] {
             case .downloading:
