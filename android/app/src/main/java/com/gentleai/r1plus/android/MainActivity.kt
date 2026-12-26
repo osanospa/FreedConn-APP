@@ -758,7 +758,7 @@ private fun LibraryScreen(app: R1App) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     DialogAction("Ver") { localAction = null; localPlay = media }
-                    DialogAction("Eliminar de la app", IOS.red) { localAction = null; app.deleteLocal(media) }
+                    DialogAction("Eliminar", IOS.red) { localAction = null; app.deleteLocal(media) }
                 }
             },
             confirmButton = { TextButton({ localAction = null }) { Text("Cerrar", color = IOS.blue, fontSize = 17.sp) } }

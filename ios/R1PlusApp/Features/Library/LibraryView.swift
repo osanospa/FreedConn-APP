@@ -161,7 +161,7 @@ struct LibraryView: View {
             if LocalMediaKind(pathExtension: local.fileURL.pathExtension) == .video {
                 Button("Watch") { playingItem = local }
             }
-            Button("Delete from app", role: .destructive) { deleteLocal(local) }
+            Button("Delete", role: .destructive) { deleteLocal(local) }
         case let .remote(remote):
             switch downloadStates[remote.id] {
             case .downloading:
