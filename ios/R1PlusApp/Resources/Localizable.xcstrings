@@ -7664,6 +7664,22 @@
           }
         }
       }
+    },
+    "This R1-Plus firmware acknowledges delete but does not remove recordings. Format the microSD from the camera menu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This R1-Plus firmware acknowledges delete but does not remove recordings. Format the microSD from the camera menu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este firmware del R1-Plus confirma el borrado pero no elimina las grabaciones. Formateá la tarjeta microSD desde el menú de la cámara."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

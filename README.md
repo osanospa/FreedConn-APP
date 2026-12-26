@@ -29,7 +29,7 @@ La interfaz sigue el sistema visual de iOS también en Android: fondo agrupado n
 | Captura de fotograma desde el reproductor | ✅ | ✅ |
 | Descarga con progreso, cancelación y cola secuencial | ✅ | ✅ |
 | Guardado en la app **y en la Galería** (MediaStore / Fotos) | ✅ | ✅ |
-| Borrado individual, “Formatear SD” seguro | ✅ | ✅ |
+| Borrado individual, “Formatear SD” (verifica firmware) | ⚠️ firmware no borra | ⚠️ firmware no borra |
 | Reproductor local nativo | VideoView | AVPlayer |
 | Ajustes del `Menu.xml` real (19 entradas, 18 editables) | ✅ | ✅ |
 | Lectura/escritura con readback, rollback y cola offline | ✅ | ✅ |
@@ -47,7 +47,7 @@ La interfaz sigue el sistema visual de iOS también en Android: fondo agrupado n
 - **Siempre restaurar modo grabación**: toda operación de playback (listar, miniaturas, descargar, borrar, reproducir) debe volver a modo grabación (`(0,0,0)`); si se corta, la cámara queda trabada.
 - **iOS en segundo plano**: `beginBackgroundTask` da pocos segundos extra; para descargas largas hay que dejar la app abierta. Android usa un servicio en primer plano y sigue con pantalla apagada.
 - **Apple Music**: el controlador iOS sólo controla Apple Music (`systemMusicPlayer`), no otras apps. En Android se controla la sesión de medios activa mediante `MediaSession` y requiere acceso a notificaciones.
-- **“Formatear SD”**: en la interfaz se ofrece como texto rojo al final de la lista; internamente usa borrado seguro grabación por grabación, no el comando de formateo `0x207` que bloqueaba el firmware durante las pruebas.
+- **“Formatear SD” / borrado remoto**: en el firmware probado `20190722 18:36`, `(3,7)` responde ACK (`00 00`) pero el listado fresco sigue mostrando los archivos; `(3,8)` no responde y el formateo `0x207` bloquea la cámara. La app verifica con un listado fresco y muestra un aviso honesto en vez de vaciar la UI; para borrar realmente hay que formatear la microSD desde el menú físico de la cámara o un lector. En otro firmware podría funcionar y la app lo aprovecha.
 - **Firmware verificado**: `20190722 18:36` (R1‑Plus propio). Otros firmware pueden cambiar direcciones, respuestas o códigos de error.
 
 ## Estructura del repositorio

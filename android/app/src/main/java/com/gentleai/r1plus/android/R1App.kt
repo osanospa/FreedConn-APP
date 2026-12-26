@@ -485,27 +485,18 @@ class R1App private constructor(private val app: Application) {
         if (hasActiveDownloads()) { libraryMessage.value = "Descarga en curso. Probá al terminar."; return }
         libraryMessage.value = "Borrando grabación…"
         scope.launch {
-            val acked = cameraMutex.withLock { client.deleteFiles(listOf(item.fileNum)) }
+            cameraMutex.withLock { client.deleteFiles(listOf(item.fileNum)) }
             Thread.sleep(900)
             val fresh = try { cameraMutex.withLock { client.readListing() } } catch (_: Exception) { null }
-            if (fresh != null) {
-                val removed = fresh.none { it.fileNum == item.fileNum }
+            if (fresh != null && fresh.none { it.fileNum == item.fileNum }) {
                 remoteItems.value = fresh
                 saveRemoteCache()
                 thumbnails.value = emptyMap()
                 requestVisibleThumbnails(fresh)
-                if (removed) {
-                    File(thumbDir, "thumb_${item.fileNum}.jpg").delete()
-                    libraryMessage.value = "Grabación eliminada de la tarjeta"
-                } else libraryMessage.value = "No se pudo eliminar la grabación"
-            } else if (acked.contains(item.fileNum)) {
-                remoteItems.value = remoteItems.value.filterNot { it.id == item.id }
-                saveRemoteCache()
-                thumbnails.value = thumbnails.value - item.listingIndex
                 File(thumbDir, "thumb_${item.fileNum}.jpg").delete()
                 libraryMessage.value = "Grabación eliminada de la tarjeta"
             } else {
-                libraryMessage.value = "No se pudo eliminar la grabación"
+                libraryMessage.value = "Este firmware del R1-Plus confirma el borrado pero no elimina las grabaciones. Formateá la microSD desde el menú de la cámara."
             }
         }
     }
@@ -517,22 +508,30 @@ class R1App private constructor(private val app: Application) {
         if (targets.isEmpty()) return
         libraryMessage.value = "Borrando grabaciones de la tarjeta…"
         scope.launch {
-            val acked = cameraMutex.withLock { client.deleteFiles(targets.map { it.fileNum }) }
+            val first = targets.first()
+            cameraMutex.withLock { client.deleteFiles(listOf(first.fileNum)) }
             Thread.sleep(900)
+            val probeListing = try { cameraMutex.withLock { client.readListing() } } catch (_: Exception) { null }
+            if (probeListing == null || probeListing.any { it.fileNum == first.fileNum }) {
+                libraryMessage.value = "Este firmware del R1-Plus confirma el borrado pero no elimina las grabaciones. Formateá la microSD desde el menú de la cámara."
+                return@launch
+            }
+            val rest = targets.drop(1)
+            if (rest.isNotEmpty()) {
+                cameraMutex.withLock { client.deleteFiles(rest.map { it.fileNum }) }
+                Thread.sleep(900)
+            }
             val fresh = try { cameraMutex.withLock { client.readListing() } } catch (_: Exception) { null }
-            val remaining = fresh ?: remoteItems.value.filterNot { acked.contains(it.fileNum) }
+            val remaining = fresh ?: remoteItems.value.filterNot { it.fileNum == first.fileNum }
             val remainingNums = remaining.map { it.fileNum }.toSet()
             val deleted = targets.count { !remainingNums.contains(it.fileNum) }
-            remoteItems.value = remaining
-            saveRemoteCache()
-            if (fresh != null) requestVisibleThumbnails(remaining)
-            for (item in targets) {
-                if (!remainingNums.contains(item.fileNum)) {
-                    File(thumbDir, "thumb_${item.fileNum}.jpg").delete()
-                }
+            if (fresh != null) {
+                remoteItems.value = remaining
+                saveRemoteCache()
+                requestVisibleThumbnails(remaining)
+                for (item in targets) if (!remainingNums.contains(item.fileNum)) File(thumbDir, "thumb_${item.fileNum}.jpg").delete()
             }
-            libraryMessage.value = if (deleted > 0)
-                "Se borraron $deleted grabaciones de la microSD" else "No se pudo borrar la tarjeta"
+            libraryMessage.value = if (deleted > 0 && fresh != null) "Se borraron $deleted grabaciones de la microSD" else "Este firmware del R1-Plus confirma el borrado pero no elimina las grabaciones. Formateá la microSD desde el menú de la cámara."
         }
     }
 

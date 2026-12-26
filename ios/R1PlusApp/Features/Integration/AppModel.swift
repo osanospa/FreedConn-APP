@@ -938,49 +938,62 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             if self.remotePlaybackPresentation != nil { self.stopRemotePlayback() }
             if self.previewIsActive { await self.preview.stopAndWait() }
-            let outcome = await self.repository.storageReader.deleteFiles(fileNums: targets.map(\.fileNum))
-            if !outcome.restored {
-                _ = await self.repository.storageReader.recoverStuckPlaybackModeIfNeeded()
-            }
+            // Probe with one file first: some firmware ACKs deletes without removing data.
+            let first = targets[0]
+            let probe = await self.repository.storageReader.deleteFiles(fileNums: [first.fileNum])
+            if !probe.restored { _ = await self.repository.storageReader.recoverStuckPlaybackModeIfNeeded() }
             try? await Task.sleep(for: .milliseconds(900))
-            let fresh = await self.repository.storageReader.readListing()
-            let deletedFileNums = outcome.acknowledged
-            var deletedCount = 0
-            for item in targets where deletedFileNums.contains(item.fileNum) {
-                deletedCount += 1
-                RemoteThumbnailCache.remove(fileNum: item.fileNum)
-                PlaybackFrameCache.remove(fileNum: Int(item.fileNum))
+            var fresh = await self.repository.storageReader.readListing()
+            if self.listingStillContains(first.fileNum, fresh) || !probe.acknowledged.contains(first.fileNum) {
+                self.isDeletingAll = false
+                self.libraryActionMessage = L10n.text("This R1-Plus firmware acknowledges delete but does not remove recordings. Format the microSD from the camera menu.")
+                return
             }
+            let rest = Array(targets.dropFirst())
+            var acknowledged = probe.acknowledged
+            if !rest.isEmpty {
+                let batch = await self.repository.storageReader.deleteFiles(fileNums: rest.map(\.fileNum))
+                acknowledged.formUnion(batch.acknowledged)
+                if !batch.restored { _ = await self.repository.storageReader.recoverStuckPlaybackModeIfNeeded() }
+                try? await Task.sleep(for: .milliseconds(900))
+                fresh = await self.repository.storageReader.readListing()
+            }
+            let oldByFile = Dictionary(uniqueKeysWithValues: targets.map { ($0.fileNum, self.libraryThumbnails[$0.listingIndex]) })
+            var deletedCount = 0
             if case let .available(items, usedBytes) = fresh {
-                let remainingFileNums = Set(items.map(\.fileNum))
-                let oldByFile = Dictionary(uniqueKeysWithValues: targets.map { ($0.fileNum, self.libraryThumbnails[$0.listingIndex]) })
-                self.remoteLibraryItems = items
-                self.libraryThumbnails = [:]
-                for item in items {
-                    if let data = oldByFile[item.fileNum] ?? nil {
-                        self.libraryThumbnails[item.listingIndex] = data
+                let remainingNums = Set(items.map(\.fileNum))
+                deletedCount = targets.filter { !remainingNums.contains($0.fileNum) }.count
+                if deletedCount > 0, deletedCount >= targets.count - 1 || acknowledged.count == targets.count {
+                    // Refresh UI/caches from the fresh listing.
+                    for item in targets where !remainingNums.contains(item.fileNum) {
+                        RemoteThumbnailCache.remove(fileNum: item.fileNum)
+                        PlaybackFrameCache.remove(fileNum: Int(item.fileNum))
                     }
+                    self.remoteLibraryItems = items
+                    self.libraryThumbnails = [:]
+                    for item in items {
+                        if let data = oldByFile[item.fileNum] ?? nil { self.libraryThumbnails[item.listingIndex] = data }
+                    }
+                    RemoteLibraryCache.save(items)
+                    self.storageVerification = .accessible(fileCount: UInt16(clamping: items.count), usedBytes: usedBytes)
+                    self.storageIsCurrent = true
+                    UserDefaults.standard.set(Int(clamping: usedBytes), forKey: Self.lastStorageBytesKey)
+                    UserDefaults.standard.set(items.count, forKey: Self.lastStorageFileCountKey)
                 }
-                RemoteLibraryCache.save(items)
-                let deletedNow = targets.filter { !remainingFileNums.contains($0.fileNum) }.count
-                deletedCount = deletedNow
-                self.storageVerification = .accessible(fileCount: UInt16(clamping: items.count), usedBytes: usedBytes)
-                self.storageIsCurrent = true
-                UserDefaults.standard.set(Int(clamping: usedBytes), forKey: Self.lastStorageBytesKey)
-                UserDefaults.standard.set(items.count, forKey: Self.lastStorageFileCountKey)
-            } else {
-                for item in targets where outcome.acknowledged.contains(item.fileNum) {
-                    self.remoteLibraryItems.removeAll { $0.id == item.id }
-                    self.libraryThumbnails[item.listingIndex] = nil
-                }
-                RemoteLibraryCache.save(self.remoteLibraryItems)
             }
             self.isDeletingAll = false
             self.refreshCardSpaceWarning()
             self.libraryState = LibraryState.compose(local: self.mediaLibrary.scan(), remote: self.remoteLibraryItems)
             self.libraryActionMessage = deletedCount > 0
                 ? L10n.format("Deleted %d recordings from microSD.", deletedCount)
-                : L10n.text("Recording could not be deleted from microSD.")
+                : L10n.text("This R1-Plus firmware acknowledges delete but does not remove recordings. Format the microSD from the camera menu.")
+        }
+    }
+
+    private func listingStillContains(_ fileNum: UInt16, _ listing: DeviceMediaListing) -> Bool {
+        switch listing {
+        case let .available(items, _): return items.contains { $0.fileNum == fileNum }
+        case .unavailable: return true
         }
     }
 
@@ -1151,44 +1164,33 @@ final class AppModel: ObservableObject {
             if self.remotePlaybackPresentation != nil { self.stopRemotePlayback() }
             if self.previewIsActive { await self.preview.stopAndWait() }
             let outcome = await self.repository.storageReader.deleteFiles(fileNums: [item.fileNum])
-            if !outcome.restored {
-                _ = await self.repository.storageReader.recoverStuckPlaybackModeIfNeeded()
-            }
+            if !outcome.restored { _ = await self.repository.storageReader.recoverStuckPlaybackModeIfNeeded() }
             try? await Task.sleep(for: .milliseconds(900))
             let fresh = await self.repository.storageReader.readListing()
             self.libraryDeleting.remove(item.id)
-            var removed = false
-            if case let .available(items, usedBytes) = fresh {
+            let removed: Bool
+            switch fresh {
+            case let .available(items, _):
                 removed = !items.contains { $0.fileNum == item.fileNum }
-                self.remoteLibraryItems = items
-                self.libraryThumbnails = [:]
-                for remaining in items {
-                    if remaining.fileNum == item.fileNum {
+                if removed {
+                    self.remoteLibraryItems = items
+                    self.libraryThumbnails = [:]
+                    for remaining in items {
                         if let data = RemoteThumbnailCache.thumbnail(fileNum: remaining.fileNum) {
                             self.libraryThumbnails[remaining.listingIndex] = data
                         }
-                    } else if let data = RemoteThumbnailCache.thumbnail(fileNum: remaining.fileNum) {
-                        self.libraryThumbnails[remaining.listingIndex] = data
                     }
+                    RemoteLibraryCache.save(items)
                 }
-                RemoteLibraryCache.save(items)
-                self.storageVerification = .accessible(fileCount: UInt16(clamping: items.count), usedBytes: usedBytes)
-                self.storageIsCurrent = true
-                UserDefaults.standard.set(Int(clamping: usedBytes), forKey: Self.lastStorageBytesKey)
-                UserDefaults.standard.set(items.count, forKey: Self.lastStorageFileCountKey)
-            } else if outcome.acknowledged.contains(item.fileNum) {
-                removed = true
-                self.remoteLibraryItems.removeAll { $0.id == item.id }
-                self.libraryThumbnails[item.listingIndex] = nil
-                RemoteLibraryCache.save(self.remoteLibraryItems)
+            case .unavailable:
+                removed = false
             }
             if removed {
                 RemoteThumbnailCache.remove(fileNum: item.fileNum)
                 PlaybackFrameCache.remove(fileNum: Int(item.fileNum))
-                self.refreshCardSpaceWarning()
                 self.libraryState = LibraryState.compose(local: self.mediaLibrary.scan(), remote: self.remoteLibraryItems)
             } else {
-                self.libraryActionMessage = L10n.text("Recording could not be deleted from microSD.")
+                self.libraryActionMessage = L10n.text("This R1-Plus firmware acknowledges delete but does not remove recordings. Format the microSD from the camera menu.")
             }
         }
     }
@@ -2281,6 +2283,7 @@ final class AppModel: ObservableObject {
             ?? FileManager.default.temporaryDirectory
         return base.appendingPathComponent("R1PlusApp/Media", isDirectory: true)
     }
+
 }
 
 private actor TestingWiFiJoiner: WiFiJoining {
@@ -2301,4 +2304,6 @@ private extension Sequence where Element: Hashable {
         var seen: Set<Element> = []
         return filter { seen.insert($0).inserted }
     }
+
+
 }
