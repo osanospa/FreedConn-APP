@@ -457,7 +457,12 @@ final class AppModel: ObservableObject {
             self.libraryDiagnosticLog("listing=\(listing) restored=\(restoredRecordMode)")
             if self.libraryGeneration == generation {
                 self.applyLibraryListing(listing, local: local)
-                if case .unavailable = listing {
+                switch listing {
+                case .available:
+                    if self.libraryActionMessage == L10n.text("Could not read microSD listing. Check the camera Wi-Fi connection and try again.") {
+                        self.libraryActionMessage = nil
+                    }
+                case .unavailable:
                     self.libraryActionMessage = L10n.text("Could not read microSD listing. Check the camera Wi-Fi connection and try again.")
                 }
                 self.libraryDiagnosticLog("applied remote=\(self.remoteLibraryItems.count) state=\(self.libraryState)")
