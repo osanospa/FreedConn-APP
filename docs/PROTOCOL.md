@@ -48,7 +48,7 @@ Los strings/valores de ajustes son bytes crudos; los valores visibles provienen 
 | `(4,0)` | `u32 LE settingID` | Leer ajuste; devuelve bytes del valor. |
 | `(4,1)` | `u32 LE settingID + u8 len + valor` | Escribir ajuste. |
 
-`0x206` (Clear Buffer), `0x207` (Format), `0x208` (Default) y `0x300/0x301` (SSID/password) **no se escriben** desde la app. `0x209` (Versión) es solo lectura. El comando de formateo `0x207` (probado con longitud 0 y 1) deja la cámara sin responder; requiere reset físico. La app no lo envía en producción: verifica el borrado con listado fresco y avisa si el firmware no elimina.
+`0x206` (Clear Buffer), `0x207` (Format), `0x208` (Default) y `0x300/0x301` (SSID/password) **no se escriben** desde la app. `0x209` (Versión) es solo lectura. El comando de formateo `0x207` con longitud 1 y valor `00` (en modo 3) formatea realmente la microSD a FAT32 vacío (verificado en tarjeta de 64 GB), pero deja la cámara sin responder hasta un power-cycle/reset físico; con longitud 0 también bloquea. La app no lo envía en producción: verifica el borrado con listado fresco y avisa si el firmware no elimina.
 
 ### Listado de la microSD
 
