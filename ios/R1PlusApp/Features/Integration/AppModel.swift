@@ -2256,6 +2256,8 @@ final class AppModel: ObservableObject {
     }
 
 
+
+
     private var displayedConnectionState: DeviceConnectionState {
         guard automaticRecoveryTask != nil else { return repository.state }
         switch connectionCoordinator.state {

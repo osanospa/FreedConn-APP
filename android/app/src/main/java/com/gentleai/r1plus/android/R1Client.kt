@@ -105,7 +105,13 @@ class R1Client(val host: String = "192.168.25.1") {
     fun readListing(): List<RemoteItem> {
         setMode(2)
         try {
-            val count = count()
+            val count = try {
+                count()
+            } catch (e: Exception) {
+                val firstPage = try { page(0) } catch (_: Exception) { null }
+                if (firstPage != null && firstPage.size == 1 && firstPage[0].toInt() == 0) return emptyList()
+                throw e
+            }
             val items = mutableListOf<RemoteItem>()
             var start = 0
             var pages = 0

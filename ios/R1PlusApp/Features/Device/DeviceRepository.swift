@@ -601,7 +601,20 @@ actor DeviceStorageReader {
     }
 
     private func readCurrentModeListing() async throws -> DeviceMediaListing {
-        let countPayload = try await client.request(group: 3, command: 2, payload: Data())
+        let countPayload: Data
+        do {
+            countPayload = try await client.request(group: 3, command: 2, payload: Data())
+        } catch {
+            // Empty or freshly formatted cards can time out on GetFileCount while
+            // GetFileList still answers with the empty-page marker (0x00).
+            if error is NetworkTransportError,
+               let firstPage = try? await client.request(group: 3, command: 3, payload: Data([0, 0, 0])),
+               firstPage.count == 1, firstPage.first == 0 {
+                lastPlaybackListing = .available(items: [], usedBytes: 0)
+                return .available(items: [], usedBytes: 0)
+            }
+            throw error
+        }
         let fileCount: UInt16
         switch countPayload.count {
         case 1: fileCount = UInt16(countPayload[0])
