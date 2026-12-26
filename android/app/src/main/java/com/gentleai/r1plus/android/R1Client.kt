@@ -161,24 +161,39 @@ class R1Client(val host: String = "192.168.25.1") {
     fun deleteFiles(fileNums: List<Int>): Set<Int> {
         val acknowledged = mutableSetOf<Int>()
         if (fileNums.isEmpty()) return acknowledged
-        var entered = false
+        var connection: PersistentGpSocket? = null
+        var restored = false
         try {
-            setMode(2)
-            entered = true
+            val session = PersistentGpSocket()
+            connection = session
+            session.exchange(0, 0, byteArrayOf(2))
             for (fileNum in fileNums) {
                 val payload = GpCodec.u16le(fileNum)
                 for (cmd in intArrayOf(7, 8)) {
                     try {
-                        request(3, cmd, payload)
+                        session.exchange(3, cmd, payload)
                         acknowledged.add(fileNum)
                         break
                     } catch (_: Exception) { }
                 }
                 Thread.sleep(120)
             }
+            for (attempt in 0..7) {
+                try {
+                    session.exchange(0, 0, byteArrayOf(0))
+                    restored = true
+                    break
+                } catch (_: Exception) {
+                    Thread.sleep(minOf(300L * (attempt + 1), 1500L))
+                }
+            }
+            if (restored) {
+                try { session.exchange(0, 4) } catch (_: Exception) { }
+            }
         } catch (_: Exception) {
         } finally {
-            if (entered) restoreRecordMode(8)
+            connection?.close()
+            if (!restored) restoreRecordMode(8)
         }
         return acknowledged
     }

@@ -99,6 +99,7 @@
 		F067BD19B3A4949750E7E743 /* SettingTransactionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09A0ABDDF841B6AC1EDDE3BC /* SettingTransactionTests.swift */; };
 		F2F8BE436C047B095F87410D /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B6760496B0179D0373973558 /* Localizable.xcstrings */; };
 		F73102290A27C20C797D5784 /* AppleMusicPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 423A5E7794D5C4ABAB375B97 /* AppleMusicPlayerView.swift */; };
+		F866731F85366B88D3EF9027 /* RawPersistentGPSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E6C61234C7351137F997BA5 /* RawPersistentGPSocket.swift */; };
 		F91BEB55991832B3CA3C0209 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 2A79E713862ED7CD5FE726B1 /* AppShortcuts.xcstrings */; };
 		FA9DC51F8ABFA6F08FAC66F8 /* RideConsoleStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB1802E7ADF77AA81A0DCC0C /* RideConsoleStateTests.swift */; };
 		FE20B1398AE3312C4C5A0F1A /* LayoutVerification.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C651B0F4232B41A4B547B74 /* LayoutVerification.swift */; };
@@ -167,6 +168,7 @@
 		73B6FD838F5DDD68DCA239BF /* DiagnosticModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticModelsTests.swift; sourceTree = "<group>"; };
 		766051ED2BEF065F3D27FC59 /* generate_app_icon.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = generate_app_icon.py; sourceTree = "<group>"; };
 		7DD09FFF4CCBCD89D1187E7A /* RemoteLibraryCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteLibraryCache.swift; sourceTree = "<group>"; };
+		7E6C61234C7351137F997BA5 /* RawPersistentGPSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RawPersistentGPSocket.swift; sourceTree = "<group>"; };
 		802ED6BBCC5F2BAA4E95C670 /* AppLifecycleCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLifecycleCoordinatorTests.swift; sourceTree = "<group>"; };
 		811E0061847A0A3CF78C9F53 /* R1PlusApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = R1PlusApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		82845891E76F67F2961051E2 /* RTSPProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RTSPProtocol.swift; sourceTree = "<group>"; };
@@ -613,6 +615,7 @@
 				4A07169601AE494C00D567DB /* MenuParser.swift */,
 				173C93972D50A76E4D7AF161 /* NetworkGPSocketTransport.swift */,
 				49F90790205440E45DFA6D9F /* PersistentGPSocketConnection.swift */,
+				7E6C61234C7351137F997BA5 /* RawPersistentGPSocket.swift */,
 				9250600698213B2474EEAD04 /* RawRTSPProbe.swift */,
 				C6A12CCD6940B3737695D3FB /* Media */,
 				C72686E6CE23B5DBF0BF684A /* RTSP */,
@@ -822,6 +825,7 @@
 				E191799E8BB23713828299B4 /* RTPJPEG.swift in Sources */,
 				A7B72E348CF60632DCD86900 /* RTSPClient.swift in Sources */,
 				235322616284CEA275E6993F /* RTSPProtocol.swift in Sources */,
+				F866731F85366B88D3EF9027 /* RawPersistentGPSocket.swift in Sources */,
 				A7D434782EEF2BA9F5F20DAF /* RawRTSPProbe.swift in Sources */,
 				837403E56A144E701A7A505A /* RemoteLibraryCache.swift in Sources */,
 				715050CC9FDA873FDD6F15A1 /* RemoteThumbnailCache.swift in Sources */,

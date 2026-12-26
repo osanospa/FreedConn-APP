@@ -300,6 +300,11 @@ actor DeviceStorageReader {
         await acquireOperation()
         defer { releaseOperation() }
         recordModeRestoredAfterLastListing = false
+        if let gpsocket = client as? GPSocketClient {
+            let outcome = await gpsocket.persistentDelete(fileNumbers: fileNums)
+            recordModeRestoredAfterLastListing = outcome.restored
+            return outcome
+        }
         var acknowledged: Set<UInt16> = []
         if !fileNums.isEmpty {
             do {

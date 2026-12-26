@@ -486,7 +486,7 @@ class R1App private constructor(private val app: Application) {
         libraryMessage.value = "Borrando grabación…"
         scope.launch {
             val acked = cameraMutex.withLock { client.deleteFiles(listOf(item.fileNum)) }
-            Thread.sleep(300)
+            Thread.sleep(900)
             val fresh = try { cameraMutex.withLock { client.readListing() } } catch (_: Exception) { null }
             if (fresh != null) {
                 val removed = fresh.none { it.fileNum == item.fileNum }
@@ -518,7 +518,7 @@ class R1App private constructor(private val app: Application) {
         libraryMessage.value = "Borrando grabaciones de la tarjeta…"
         scope.launch {
             val acked = cameraMutex.withLock { client.deleteFiles(targets.map { it.fileNum }) }
-            Thread.sleep(300)
+            Thread.sleep(900)
             val fresh = try { cameraMutex.withLock { client.readListing() } } catch (_: Exception) { null }
             val remaining = fresh ?: remoteItems.value.filterNot { acked.contains(it.fileNum) }
             val remainingNums = remaining.map { it.fileNum }.toSet()

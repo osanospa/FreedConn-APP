@@ -942,7 +942,7 @@ final class AppModel: ObservableObject {
             if !outcome.restored {
                 _ = await self.repository.storageReader.recoverStuckPlaybackModeIfNeeded()
             }
-            try? await Task.sleep(for: .milliseconds(300))
+            try? await Task.sleep(for: .milliseconds(900))
             let fresh = await self.repository.storageReader.readListing()
             let deletedFileNums = outcome.acknowledged
             var deletedCount = 0
@@ -963,7 +963,7 @@ final class AppModel: ObservableObject {
                 }
                 RemoteLibraryCache.save(items)
                 let deletedNow = targets.filter { !remainingFileNums.contains($0.fileNum) }.count
-                deletedCount = max(deletedCount, deletedNow)
+                deletedCount = deletedNow
                 self.storageVerification = .accessible(fileCount: UInt16(clamping: items.count), usedBytes: usedBytes)
                 self.storageIsCurrent = true
                 UserDefaults.standard.set(Int(clamping: usedBytes), forKey: Self.lastStorageBytesKey)
@@ -1154,7 +1154,7 @@ final class AppModel: ObservableObject {
             if !outcome.restored {
                 _ = await self.repository.storageReader.recoverStuckPlaybackModeIfNeeded()
             }
-            try? await Task.sleep(for: .milliseconds(300))
+            try? await Task.sleep(for: .milliseconds(900))
             let fresh = await self.repository.storageReader.readListing()
             self.libraryDeleting.remove(item.id)
             var removed = false
