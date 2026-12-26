@@ -7680,6 +7680,22 @@
           }
         }
       }
+    },
+    "Could not read microSD listing. Check the camera Wi-Fi connection and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read microSD listing. Check the camera Wi-Fi connection and try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer la lista de la microSD. Revisá la conexión Wi‑Fi con la cámara e intentá de nuevo."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

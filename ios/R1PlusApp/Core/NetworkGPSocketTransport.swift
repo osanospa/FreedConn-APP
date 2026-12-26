@@ -65,9 +65,15 @@ final class NetworkGPSocketTransport: GPSocketTransport, @unchecked Sendable {
                         }
                     }
                 }
-                _ = try await group.next()
-                group.cancelAll()
-                operation.cancel()
+                do {
+                    _ = try await group.next()
+                    group.cancelAll()
+                    operation.cancel()
+                } catch {
+                    group.cancelAll()
+                    operation.cancel()
+                    throw error
+                }
             }
         } onCancel: {
             operation.cancel()
@@ -149,10 +155,16 @@ final class NetworkGPSocketTransport: GPSocketTransport, @unchecked Sendable {
                     try await Task.sleep(for: self.timeout)
                     throw NetworkTransportError.timeout
                 }
-                guard let result = try await group.next() else { throw NetworkTransportError.connectionFailed }
-                group.cancelAll()
-                operation.cancel()
-                return result
+                do {
+                    guard let result = try await group.next() else { throw NetworkTransportError.connectionFailed }
+                    group.cancelAll()
+                    operation.cancel()
+                    return result
+                } catch {
+                    group.cancelAll()
+                    operation.cancel()
+                    throw error
+                }
             }
         } onCancel: {
             operation.cancel()
