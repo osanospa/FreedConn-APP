@@ -466,7 +466,12 @@ final class AppModel: ObservableObject {
                     self.libraryActionMessage = L10n.text("Could not read microSD listing. Check the camera Wi-Fi connection and try again.")
                 }
                 self.libraryDiagnosticLog("applied remote=\(self.remoteLibraryItems.count) state=\(self.libraryState)")
-                if restoredRecordMode { self.resumePreviewAfterLibraryListing(if: shouldResumePreview) }
+                if restoredRecordMode {
+                    self.resumePreviewAfterLibraryListing(if: shouldResumePreview)
+                } else {
+                    let recovered = await self.repository.storageReader.forceRecordModeAndRestartStreaming()
+                    if recovered { self.resumePreviewAfterLibraryListing(if: shouldResumePreview) }
+                }
                 self.libraryTask = nil
                 self.isLibraryLoading = false
                 if self.pendingLibraryReload {
@@ -870,7 +875,7 @@ final class AppModel: ObservableObject {
                 if restored {
                     self.resumePreviewAfterLibraryListing(if: shouldResumePreview)
                 } else {
-                    _ = await self.repository.storageReader.recoverStuckPlaybackModeIfNeeded()
+                    _ = await self.repository.storageReader.forceRecordModeAndRestartStreaming()
                 }
                 if !self.thumbnailPendingIndices.isEmpty {
                     try? await Task.sleep(for: .milliseconds(350))
@@ -1132,6 +1137,7 @@ final class AppModel: ObservableObject {
                 self.libraryState = LibraryState.compose(local: self.mediaLibrary.scan(), remote: [])
                 self.libraryActionMessage = L10n.text("microSD card formatted")
             } else {
+                _ = await self.repository.storageReader.forceRecordModeAndRestartStreaming()
                 self.libraryActionMessage = L10n.text("microSD card could not be formatted")
             }
         }
@@ -1187,7 +1193,7 @@ final class AppModel: ObservableObject {
             if self.remotePlaybackPresentation != nil { self.stopRemotePlayback() }
             if self.previewIsActive { await self.preview.stopAndWait() }
             let outcome = await self.repository.storageReader.deleteFiles(fileNums: [item.fileNum])
-            if !outcome.restored { _ = await self.repository.storageReader.recoverStuckPlaybackModeIfNeeded() }
+            if !outcome.restored { _ = await self.repository.storageReader.forceRecordModeAndRestartStreaming() }
             try? await Task.sleep(for: .milliseconds(900))
             let fresh = self.normalizedListing(await self.repository.storageReader.readListing())
             self.libraryDeleting.remove(item.id)
@@ -1284,7 +1290,7 @@ final class AppModel: ObservableObject {
         }
         if !restored {
             Task { [weak self] in
-                _ = await self?.repository.storageReader.recoverStuckPlaybackModeIfNeeded()
+                _ = await self?.repository.storageReader.forceRecordModeAndRestartStreaming()
             }
         }
         updateDownloadRuntimeState()

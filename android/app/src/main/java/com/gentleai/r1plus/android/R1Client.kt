@@ -170,7 +170,12 @@ class R1Client(val host: String = "192.168.25.1") {
             }
             return items
         } finally {
-            restoreRecordMode()
+            if (restoreRecordMode()) {
+                try { restartStreaming() } catch (_: Exception) { }
+            } else {
+                restoreRecordMode(8)
+                try { restartStreaming() } catch (_: Exception) { }
+            }
         }
     }
 
