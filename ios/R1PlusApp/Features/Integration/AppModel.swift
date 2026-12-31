@@ -1272,7 +1272,7 @@ final class AppModel: ObservableObject {
                 index: downloadIndex,
                 fileName: item.name,
                 expectedSize: item.sizeBytes,
-                timestamp: Date(),
+                timestamp: item.timestamp,
                 destinationDirectory: directory,
                 onProgress: { [weak self] bytes in
                     let progress: Double? = item.sizeBytes > 0

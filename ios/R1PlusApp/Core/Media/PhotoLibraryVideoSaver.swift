@@ -18,7 +18,8 @@ struct PhotoLibraryVideoSaver: IntercomVideoPhotoSaving {
                 } else {
                     request = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
                 }
-                request?.creationDate = Date()
+                let captured = (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? Date()
+                request?.creationDate = captured
             } completionHandler: { success, _ in
                 continuation.resume(returning: success)
             }

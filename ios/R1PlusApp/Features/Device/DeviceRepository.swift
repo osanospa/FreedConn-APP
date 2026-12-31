@@ -587,9 +587,8 @@ actor DeviceStorageReader {
             if errno == EEXIST { return .success(finalURL) }
             return .unavailable
         }
-        let publishedAt = Date()
         try? FileManager.default.setAttributes(
-            [.creationDate: publishedAt, .modificationDate: publishedAt],
+            [.creationDate: timestamp, .modificationDate: timestamp],
             ofItemAtPath: finalURL.path
         )
         onProgress(sink.writtenBytes)
