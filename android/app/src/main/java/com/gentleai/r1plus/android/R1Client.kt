@@ -91,7 +91,13 @@ class R1Client(val host: String = "192.168.25.1") {
             payload[14] = calendar.get(java.util.Calendar.HOUR_OF_DAY).toByte()
             payload[15] = calendar.get(java.util.Calendar.MINUTE).toByte()
             payload[16] = calendar.get(java.util.Calendar.SECOND).toByte()
-            request(0xFF, 0x00, payload)
+            val session = PersistentGpSocket()
+            try {
+                session.exchange(0xFF, 0x00, payload)
+                Thread.sleep(300)
+            } finally {
+                session.close()
+            }
             true
         } catch (_: Exception) { false }
     }

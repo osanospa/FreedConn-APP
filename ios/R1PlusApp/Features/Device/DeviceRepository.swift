@@ -403,6 +403,17 @@ actor DeviceStorageReader {
         payload.append(UInt8(clamping: parts.hour ?? 0))
         payload.append(UInt8(clamping: parts.minute ?? 0))
         payload.append(UInt8(clamping: parts.second ?? 0))
+        if client is GPSocketClient {
+            do {
+                let session = try RawPersistentGPSocket()
+                defer { session.close() }
+                _ = try session.exchange(group: 0xFF, command: 0x00, payload: payload)
+                try? await Task.sleep(for: .milliseconds(300))
+                return true
+            } catch {
+                return false
+            }
+        }
         do {
             _ = try await client.request(group: 0xFF, command: 0x00, payload: payload)
             return true
