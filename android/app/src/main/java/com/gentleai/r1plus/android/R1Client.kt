@@ -200,10 +200,8 @@ class R1Client(val host: String = "192.168.25.1") {
     }
 
     fun formatCard(): Boolean {
-        var entered = false
-        try {
+        return try {
             setMode(3)
-            entered = true
             Thread.sleep(250)
             val payload = java.io.ByteArrayOutputStream().apply {
                 write(GpCodec.u32le(0x207))
@@ -211,44 +209,12 @@ class R1Client(val host: String = "192.168.25.1") {
                 write(0)
             }.toByteArray()
             request(4, 1, payload)
+            Thread.sleep(3000)
+            true
         } catch (_: Exception) {
-            if (entered) restoreRecordMode(8)
-            return false
+            restoreRecordMode(4)
+            false
         }
-        Thread.sleep(2000)
-        var responsive = false
-        for (attempt in 0 until 60) {
-            try {
-                val status = request(0, 3)
-                if (status.isNotEmpty() && status.any { it.toInt() != 0 }) {
-                    responsive = true
-                    break
-                }
-            } catch (_: Exception) { }
-            Thread.sleep(2000)
-        }
-        if (!responsive) {
-            restoreRecordMode(8)
-            return false
-        }
-        var restored = restoreRecordMode(8)
-        if (restored) {
-            try { restartStreaming() } catch (_: Exception) { }
-        }
-        Thread.sleep(1000)
-        var empty = false
-        for (attempt in 0 until 10) {
-            try {
-                setMode(2)
-                val items = readListing()
-                if (items.isEmpty()) { empty = true; break }
-            } catch (_: Exception) { }
-            restoreRecordMode(8)
-            Thread.sleep(1000)
-        }
-        restored = restoreRecordMode(8)
-        if (restored) { try { restartStreaming() } catch (_: Exception) { } }
-        return empty && restored
     }
 
     fun deleteFiles(fileNums: List<Int>): Set<Int> {

@@ -277,61 +277,14 @@ actor DeviceStorageReader {
             payload.append(UInt8(0))
             _ = try await client.request(group: 4, command: 1, payload: payload)
         } catch {
-            let restored = await restoreRecordMode(retryingForDownload: true)
-            recordModeRestoredAfterLastListing = restored
+            _ = await restoreRecordMode()
+            recordModeRestoredAfterLastListing = true
             return false
         }
-        // Wait until the camera is responsive again with a non-empty status payload.
-        try? await Task.sleep(for: .seconds(2))
-        var responsive = false
-        for _ in 0..<60 {
-            if Task.isCancelled { break }
-            do {
-                let status = try await client.request(group: 0, command: 3, payload: Data())
-                if !status.trimmingTrailingNUL.isEmpty {
-                    responsive = true
-                    break
-                }
-            } catch { }
-            try? await Task.sleep(for: .seconds(2))
-        }
-        guard responsive else {
-            let restored = await restoreRecordMode(retryingForDownload: true)
-            recordModeRestoredAfterLastListing = restored
-            return false
-        }
-        var restored = await restoreRecordMode(retryingForDownload: true)
-        if restored {
-            for _ in 0..<2 {
-                do { _ = try await client.request(group: 0, command: 4, payload: Data()); break }
-                catch { try? await Task.sleep(for: .milliseconds(300)) }
-            }
-        }
-        try? await Task.sleep(for: .seconds(1))
-        var empty = false
-        for _ in 0..<10 {
-            if Task.isCancelled { break }
-            do {
-                _ = try await client.request(group: 0, command: 0, payload: Data([2]))
-                let listing = try await readCurrentModeListing()
-                if case let .available(items, _) = listing, items.isEmpty {
-                    lastPlaybackListing = listing
-                    empty = true
-                    break
-                }
-            } catch { }
-            restored = await restoreRecordMode(retryingForDownload: true)
-            try? await Task.sleep(for: .seconds(1))
-        }
-        restored = await restoreRecordMode(retryingForDownload: true)
-        if restored {
-            for _ in 0..<2 {
-                do { _ = try await client.request(group: 0, command: 4, payload: Data()); break }
-                catch { try? await Task.sleep(for: .milliseconds(300)) }
-            }
-        }
-        recordModeRestoredAfterLastListing = restored
-        return empty && restored
+        // The camera formats the FAT and stops answering until the user power-cycles it.
+        try? await Task.sleep(for: .seconds(3))
+        recordModeRestoredAfterLastListing = true
+        return true
     }
 
     func deleteFiles(fileNums: [UInt16]) async -> IntercomDeleteOutcome {

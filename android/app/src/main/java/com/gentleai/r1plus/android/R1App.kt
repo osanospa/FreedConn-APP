@@ -517,15 +517,15 @@ class R1App private constructor(private val app: Application) {
         scope.launch {
             val ok = cameraMutex.withLock { client.formatCard() }
             if (ok) {
-                val clockOk = cameraMutex.withLock { client.syncClock() }
-                cameraClockSyncedAt.value = if (clockOk) System.currentTimeMillis() else null
-                cameraClockSyncFailed.value = !clockOk
+                cameraClockSyncedAt.value = null
+                cameraClockSyncFailed.value = false
                 remoteItems.value = emptyList()
                 thumbnails.value = emptyMap()
                 saveRemoteCache()
                 (thumbDir.listFiles() ?: emptyArray()).forEach { it.delete() }
-                libraryMessage.value = "Tarjeta microSD formateada correctamente"
-                formatAlertMessage.value = "Tarjeta microSD formateada correctamente"
+                val message = "Tarjeta microSD formateada. Reiniciá el intercom (apagalo y encendelo) para continuar."
+                libraryMessage.value = message
+                formatAlertMessage.value = message
             } else {
                 libraryMessage.value = "No se pudo formatear la tarjeta microSD. Verificá la cámara e intentá de nuevo."
                 formatAlertMessage.value = "No se pudo formatear la tarjeta microSD. Verificá la cámara e intentá de nuevo."

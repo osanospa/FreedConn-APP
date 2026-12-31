@@ -1121,26 +1121,23 @@ final class AppModel: ObservableObject {
             let formatted = await self.repository.storageReader.formatCard()
             self.isFormattingCard = false
             if formatted {
-                let clockSynced = await self.repository.storageReader.syncClock()
-                self.cameraClockSyncedAt = clockSynced ? Date() : nil
-                self.cameraClockSyncFailed = !clockSynced
+                self.cameraClockSyncedAt = nil
+                self.cameraClockSyncFailed = false
                 RemoteThumbnailCache.clear()
                 PlaybackFrameCache.clear()
                 self.remoteLibraryItems = []
                 self.libraryThumbnails = [:]
                 RemoteLibraryCache.save([])
-                self.storageVerification = await self.repository.storageReader.read()
+                self.storageVerification = .accessible(fileCount: 0, usedBytes: 0)
                 self.storageIsCurrent = true
-                if case let .accessible(files, used) = self.storageVerification {
-                    UserDefaults.standard.set(Int(clamping: used), forKey: Self.lastStorageBytesKey)
-                    UserDefaults.standard.set(Int(files), forKey: Self.lastStorageFileCountKey)
-                }
+                UserDefaults.standard.set(0, forKey: Self.lastStorageBytesKey)
+                UserDefaults.standard.set(0, forKey: Self.lastStorageFileCountKey)
                 self.refreshCardSpaceWarning()
                 self.libraryState = LibraryState.compose(local: self.mediaLibrary.scan(), remote: [])
-                self.libraryActionMessage = L10n.text("microSD card formatted successfully")
-                self.formatAlertMessage = L10n.text("microSD card formatted successfully")
+                let message = L10n.text("microSD card formatted. Restart the intercom (turn it off and on) to continue.")
+                self.libraryActionMessage = message
+                self.formatAlertMessage = message
             } else {
-                _ = await self.repository.storageReader.forceRecordModeAndRestartStreaming()
                 self.libraryActionMessage = L10n.text("microSD card could not be formatted. Check the camera and try again.")
                 self.formatAlertMessage = L10n.text("microSD card could not be formatted. Check the camera and try again.")
             }

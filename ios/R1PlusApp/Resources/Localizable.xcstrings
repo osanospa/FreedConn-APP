@@ -7936,6 +7936,22 @@
           }
         }
       }
+    },
+    "microSD card formatted. Restart the intercom (turn it off and on) to continue.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microSD card formatted. Restart the intercom (turn it off and on) to continue."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarjeta microSD formateada. Reiniciá el intercom (apagalo y encendelo) para continuar."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
