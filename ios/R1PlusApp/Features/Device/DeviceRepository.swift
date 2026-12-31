@@ -381,39 +381,44 @@ actor DeviceStorageReader {
         return outcome.acknowledged.contains(fileNum) && outcome.restored
     }
 
-    /// Official SDK vendor command: "GPVENDOR" + 2 reserved + u16LE year + month/day/hour/minute/second.
+    /// Official SDK vendor time command. The GPCam SDK documents the vendor
+    /// payload as: 0x11, length=17, then "GPVENDOR", reserved 0,0, u16LE year,
+    /// month, day, hour, minute, second. Some firmware also accepted the older
+    /// 17-byte form; we send the documented 19-byte form and fall back if needed.
     func syncClock(date: Date = Date()) async -> Bool {
         await acquireOperation()
         defer { releaseOperation() }
-        var payload = Data("GPVENDOR".utf8)
-        payload.append(contentsOf: [0, 0])
+        var core = Data("GPVENDOR".utf8)
+        core.append(contentsOf: [0, 0])
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
         let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
         let year = UInt16(parts.year ?? 2026)
-        payload.appendUInt16LE(year)
-        payload.append(UInt8(clamping: parts.month ?? 1))
-        payload.append(UInt8(clamping: parts.day ?? 1))
-        payload.append(UInt8(clamping: parts.hour ?? 0))
-        payload.append(UInt8(clamping: parts.minute ?? 0))
-        payload.append(UInt8(clamping: parts.second ?? 0))
-        if client is GPSocketClient {
-            do {
-                let session = try RawPersistentGPSocket()
-                defer { session.close() }
-                _ = try session.exchange(group: 0xFF, command: 0x00, payload: payload)
-                try? await Task.sleep(for: .milliseconds(300))
-                return true
-            } catch {
-                return false
+        core.appendUInt16LE(year)
+        core.append(UInt8(clamping: parts.month ?? 1))
+        core.append(UInt8(clamping: parts.day ?? 1))
+        core.append(UInt8(clamping: parts.hour ?? 0))
+        core.append(UInt8(clamping: parts.minute ?? 0))
+        core.append(UInt8(clamping: parts.second ?? 0))
+        var documented = Data([0x11, UInt8(core.count)])
+        documented.append(core)
+        func send(_ payload: Data) async -> Bool {
+            if client is GPSocketClient {
+                do {
+                    let session = try RawPersistentGPSocket()
+                    defer { session.close() }
+                    _ = try session.exchange(group: 0xFF, command: 0x00, payload: payload)
+                    try? await Task.sleep(for: .milliseconds(350))
+                    return true
+                } catch { return false }
             }
+            do {
+                _ = try await client.request(group: 0xFF, command: 0x00, payload: payload)
+                return true
+            } catch { return false }
         }
-        do {
-            _ = try await client.request(group: 0xFF, command: 0x00, payload: payload)
-            return true
-        } catch {
-            return false
-        }
+        if await send(documented) { return true }
+        return await send(core)
     }
 
     func forceRecordModeAndRestartStreaming() async -> Bool {

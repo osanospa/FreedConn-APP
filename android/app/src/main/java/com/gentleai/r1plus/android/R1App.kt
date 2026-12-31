@@ -107,7 +107,7 @@ class R1App private constructor(private val app: Application) {
     val toast = MutableStateFlow<String?>(null)
 
     val mediaDir: File = File(app.filesDir, "media").apply { mkdirs() }
-    val thumbDir: File = File(app.cacheDir, "thumbs").apply { mkdirs() }
+    val thumbDir: File = File(app.cacheDir, "thumbs_v2").apply { mkdirs() }
 
     private var previewJob: Job? = null
     private var previewSession: RtspSession? = null

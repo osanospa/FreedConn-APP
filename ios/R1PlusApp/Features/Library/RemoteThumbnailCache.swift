@@ -4,7 +4,7 @@ enum RemoteThumbnailCache {
     private static let directory: URL = {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        return base.appendingPathComponent("R1PlusThumbnails", isDirectory: true)
+        return base.appendingPathComponent("R1PlusThumbnails-v2", isDirectory: true)
     }()
 
     static func thumbnail(fileNum: UInt16) -> Data? {
@@ -15,6 +15,10 @@ enum RemoteThumbnailCache {
 
     static func remove(fileNum: UInt16) {
         try? FileManager.default.removeItem(at: directory.appendingPathComponent("\(fileNum).jpg"))
+    }
+
+    static func clear() {
+        try? FileManager.default.removeItem(at: directory)
     }
 
     static func store(_ data: Data, fileNum: UInt16) {

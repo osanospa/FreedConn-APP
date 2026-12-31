@@ -15,6 +15,10 @@ enum PlaybackFrameCache {
         directory.appendingPathComponent("\(fileNum).complete")
     }
 
+    static func clear() {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
     static func hasComplete(fileNum: Int) -> Bool {
         FileManager.default.fileExists(atPath: completeURL(fileNum).path)
     }

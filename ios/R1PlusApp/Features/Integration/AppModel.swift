@@ -1124,11 +1124,8 @@ final class AppModel: ObservableObject {
                 let clockSynced = await self.repository.storageReader.syncClock()
                 self.cameraClockSyncedAt = clockSynced ? Date() : nil
                 self.cameraClockSyncFailed = !clockSynced
-                let cleared = self.remoteLibraryItems
-                for item in cleared {
-                    RemoteThumbnailCache.remove(fileNum: item.fileNum)
-                    PlaybackFrameCache.remove(fileNum: Int(item.fileNum))
-                }
+                RemoteThumbnailCache.clear()
+                PlaybackFrameCache.clear()
                 self.remoteLibraryItems = []
                 self.libraryThumbnails = [:]
                 RemoteLibraryCache.save([])

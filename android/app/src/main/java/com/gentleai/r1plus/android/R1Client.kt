@@ -79,27 +79,33 @@ class R1Client(val host: String = "192.168.25.1") {
     }
 
     fun syncClock(calendar: java.util.Calendar = java.util.Calendar.getInstance()): Boolean {
-        return try {
-            val payload = ByteArray(17)
-            "GPVENDOR".toByteArray(Charsets.US_ASCII).copyInto(payload, 0)
-            payload[8] = 0; payload[9] = 0
-            val year = calendar.get(java.util.Calendar.YEAR)
-            payload[10] = (year and 0xff).toByte()
-            payload[11] = ((year shr 8) and 0xff).toByte()
-            payload[12] = (calendar.get(java.util.Calendar.MONTH) + 1).toByte()
-            payload[13] = calendar.get(java.util.Calendar.DAY_OF_MONTH).toByte()
-            payload[14] = calendar.get(java.util.Calendar.HOUR_OF_DAY).toByte()
-            payload[15] = calendar.get(java.util.Calendar.MINUTE).toByte()
-            payload[16] = calendar.get(java.util.Calendar.SECOND).toByte()
-            val session = PersistentGpSocket()
-            try {
-                session.exchange(0xFF, 0x00, payload)
-                Thread.sleep(300)
-            } finally {
-                session.close()
-            }
-            true
-        } catch (_: Exception) { false }
+        val core = ByteArray(17)
+        "GPVENDOR".toByteArray(Charsets.US_ASCII).copyInto(core, 0)
+        core[8] = 0; core[9] = 0
+        val year = calendar.get(java.util.Calendar.YEAR)
+        core[10] = (year and 0xff).toByte()
+        core[11] = ((year shr 8) and 0xff).toByte()
+        core[12] = (calendar.get(java.util.Calendar.MONTH) + 1).toByte()
+        core[13] = calendar.get(java.util.Calendar.DAY_OF_MONTH).toByte()
+        core[14] = calendar.get(java.util.Calendar.HOUR_OF_DAY).toByte()
+        core[15] = calendar.get(java.util.Calendar.MINUTE).toByte()
+        core[16] = calendar.get(java.util.Calendar.SECOND).toByte()
+        val documented = ByteArray(19)
+        documented[0] = 0x11
+        documented[1] = 17
+        core.copyInto(documented, 2)
+        fun send(payload: ByteArray): Boolean {
+            return try {
+                val session = PersistentGpSocket()
+                try {
+                    session.exchange(0xFF, 0x00, payload)
+                    Thread.sleep(350)
+                } finally { session.close() }
+                true
+            } catch (_: Exception) { false }
+        }
+        if (send(documented)) return true
+        return send(core)
     }
 
     fun status(): String = String(request(0, 3, timeoutMs = 2000).trimTrailingNul(), Charsets.UTF_8)
