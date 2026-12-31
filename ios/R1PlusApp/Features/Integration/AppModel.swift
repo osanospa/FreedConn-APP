@@ -1325,41 +1325,11 @@ final class AppModel: ObservableObject {
 
     private var lastKnownListing: DeviceMediaListing = .unavailable
 
-    private static let cameraClockOffsetKey = "camera.clockOffsetSeconds"
-    private static let cameraLastRawNewestKey = "camera.lastRawNewest"
-
     private func normalizedListing(_ listing: DeviceMediaListing) -> DeviceMediaListing {
-        guard case let .available(items, usedBytes) = listing,
-              let newestRaw = items.map(\.timestamp).max() else { return listing }
-        let now = Date()
-        let defaults = UserDefaults.standard
-        let hasStoredOffset = defaults.object(forKey: Self.cameraClockOffsetKey) != nil
-        var offset = defaults.double(forKey: Self.cameraClockOffsetKey)
-        let lastRaw = defaults.object(forKey: Self.cameraLastRawNewestKey) as? TimeInterval
-        let rawEpoch = newestRaw.timeIntervalSince1970
-        if abs(now.timeIntervalSince(newestRaw)) <= 24 * 60 * 60 {
-            offset = 0
-        } else if !hasStoredOffset {
-            offset = now.timeIntervalSince(newestRaw)
-        } else if let lastRaw, rawEpoch < lastRaw - 3600, rawEpoch < now.timeIntervalSince1970 - 24 * 60 * 60 {
-            offset = now.timeIntervalSince(newestRaw)
-        }
-        defaults.set(offset, forKey: Self.cameraClockOffsetKey)
-        defaults.set(rawEpoch, forKey: Self.cameraLastRawNewestKey)
-        guard abs(offset) > 1 else {
-            return .available(items: items, usedBytes: usedBytes)
-        }
-        let adjusted = items.map { item in
-            RemoteIntercomMediaItem(
-                listingIndex: item.listingIndex,
-                fileNum: item.fileNum,
-                name: item.name,
-                kind: item.kind,
-                timestamp: item.timestamp.addingTimeInterval(offset),
-                sizeBytes: item.sizeBytes
-            )
-        }
-        return .available(items: adjusted, usedBytes: usedBytes)
+        // Keep the timestamps recorded by the camera for existing files. The clock
+        // is synchronized on connect for new recordings; shifting old files to
+        // "now" would invent dates on days without rides.
+        listing
     }
 
     private func applyLibraryListing(_ listing: DeviceMediaListing, local: LibraryState? = nil) {

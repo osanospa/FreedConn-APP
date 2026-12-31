@@ -164,7 +164,7 @@ class R1App private constructor(private val app: Application) {
 
     private fun loadCachedRemote() {
         try {
-            val file = File(app.filesDir, "remote_listing.json")
+            val file = File(app.filesDir, "remote_listing_v2.json")
             if (!file.exists()) return
             val arr = org.json.JSONArray(file.readText())
             val list = mutableListOf<RemoteItem>()
@@ -185,7 +185,7 @@ class R1App private constructor(private val app: Application) {
                     put("name", item.name); put("timestamp", item.timestamp); put("sizeBytes", item.sizeBytes); put("isVideo", item.isVideo)
                 })
             }
-            File(app.filesDir, "remote_listing.json").writeText(arr.toString())
+            File(app.filesDir, "remote_listing_v2.json").writeText(arr.toString())
         } catch (_: Exception) {}
     }
 
@@ -220,24 +220,7 @@ class R1App private constructor(private val app: Application) {
         }
     }
 
-    private fun normalizeItems(items: List<RemoteItem>): List<RemoteItem> {
-        if (items.isEmpty()) return items
-        val newestRaw = items.maxOf { it.timestamp }
-        val now = System.currentTimeMillis()
-        val hasOffset = prefs.contains("camera_clock_offset")
-        var offset = prefs.getLong("camera_clock_offset", 0L)
-        val lastRaw = if (prefs.contains("camera_last_raw_newest")) prefs.getLong("camera_last_raw_newest", 0L) else null
-        if (kotlin.math.abs(now - newestRaw) <= 24L * 60 * 60 * 1000) {
-            offset = 0L
-        } else if (!hasOffset) {
-            offset = now - newestRaw
-        } else if (lastRaw != null && newestRaw < lastRaw - 3600_000L && newestRaw < now - 24L * 60 * 60 * 1000) {
-            offset = now - newestRaw
-        }
-        prefs.edit().putLong("camera_clock_offset", offset).putLong("camera_last_raw_newest", newestRaw).apply()
-        if (kotlin.math.abs(offset) <= 1L) return items
-        return items.map { it.copy(timestamp = it.timestamp + offset) }
-    }
+    private fun normalizeItems(items: List<RemoteItem>): List<RemoteItem> = items
 
     fun dateTitle(ts: Long): String = SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(Date(ts))
 

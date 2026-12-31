@@ -13,7 +13,7 @@ struct RemoteLibraryCache {
     private static let fileURL: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        return base.appendingPathComponent("R1PlusApp/remote-listing.json")
+        return base.appendingPathComponent("R1PlusApp/remote-listing-v2.json")
     }()
 
     static func save(_ items: [RemoteIntercomMediaItem]) {
