@@ -13,6 +13,9 @@ struct DeviceView: View {
     var cardCapacityGB: Int = CardCapacityStore.defaultGB
     var selectCardCapacity: ((Int) -> Void)? = nil
     var generateTimeConfig: (() -> URL?)? = nil
+    var cameraClockSyncedAt: Date? = nil
+    var cameraClockSyncFailed: Bool = false
+    var syncCameraClock: (() -> Void)? = nil
 
     @State private var expandedSettingHelpID: UInt32? = nil
     @State private var showsDiagnostics = false
@@ -114,15 +117,26 @@ struct DeviceView: View {
 
     private var timeSyncSection: some View {
         Section {
-            if let generateTimeConfig {
-                Button("Generate time-sync file") {
-                    if let url = generateTimeConfig() { timeConfigFile = TimeConfigShareFile(url: url) }
+            LabeledContent("Intercom date and time") {
+                if let synced = cameraClockSyncedAt {
+                    Text(synced, format: .dateTime.day().month().year().hour().minute())
+                } else if cameraClockSyncFailed {
+                    Text("Synchronization failed")
+                } else {
+                    Text("Not synchronized")
+                }
+            }
+            if let syncCameraClock {
+                Button {
+                    syncCameraClock()
+                } label: {
+                    Label("Synchronize with iPhone", systemImage: "clock.arrow.2.circlepath")
                 }
             }
         } header: {
-            Text("Time")
+            Text("Date and time")
         } footer: {
-            Text("No live time-sync command is verified for this firmware. The app can generate userconfig.txt with the current UTC time and share it so you can copy it to the card manually.")
+            Text("Sends the camera's official Wi-Fi clock command using the iPhone date and time. It is also sent automatically on every connection and after formatting. Bluetooth is audio-only and cannot set the clock.")
         }
     }
 

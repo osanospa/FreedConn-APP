@@ -11,6 +11,9 @@ struct SettingsView: View {
     var cardCapacityGB: Int = CardCapacityStore.defaultGB
     var selectCardCapacity: ((Int) -> Void)? = nil
     var generateTimeConfig: (() -> URL?)? = nil
+    var cameraClockSyncedAt: Date? = nil
+    var cameraClockSyncFailed: Bool = false
+    var syncCameraClock: (() -> Void)? = nil
 
     @State private var activeSheet: SettingsSheet?
 
@@ -106,7 +109,10 @@ struct SettingsView: View {
             cancelBluetoothProbe: {},
             cardCapacityGB: cardCapacityGB,
             selectCardCapacity: selectCardCapacity,
-            generateTimeConfig: generateTimeConfig
+            generateTimeConfig: generateTimeConfig,
+            cameraClockSyncedAt: cameraClockSyncedAt,
+            cameraClockSyncFailed: cameraClockSyncFailed,
+            syncCameraClock: syncCameraClock
         )
     }
 }

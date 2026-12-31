@@ -7776,6 +7776,134 @@
           }
         }
       }
+    },
+    "Intercom date and time": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intercom date and time"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fecha y hora del intercom"
+          }
+        }
+      }
+    },
+    "Synchronize with iPhone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronize with iPhone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizar con el iPhone"
+          }
+        }
+      }
+    },
+    "Date and time": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date and time"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fecha y hora"
+          }
+        }
+      }
+    },
+    "Sends the camera's official Wi-Fi clock command using the iPhone date and time. It is also sent automatically on every connection and after formatting. Bluetooth is audio-only and cannot set the clock.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sends the camera's official Wi-Fi clock command using the iPhone date and time. It is also sent automatically on every connection and after formatting. Bluetooth is audio-only and cannot set the clock."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envía el comando oficial de hora por Wi‑Fi usando la fecha y hora del iPhone. También se envía automáticamente al conectar y después de formatear. El Bluetooth es sólo audio y no puede ajustar el reloj."
+          }
+        }
+      }
+    },
+    "Synchronization failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronization failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falló la sincronización"
+          }
+        }
+      }
+    },
+    "Not synchronized": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not synchronized"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin sincronizar"
+          }
+        }
+      }
+    },
+    "Connect to R1-Plus to synchronize the camera clock.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect to R1-Plus to synchronize the camera clock."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectá con R1-Plus para sincronizar el reloj de la cámara."
+          }
+        }
+      }
+    },
+    "Could not synchronize the camera clock.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not synchronize the camera clock."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo sincronizar el reloj de la cámara."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

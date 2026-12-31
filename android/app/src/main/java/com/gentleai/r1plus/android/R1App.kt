@@ -97,6 +97,8 @@ class R1App private constructor(private val app: Application) {
     val libraryMessage = MutableStateFlow<String?>(null)
     val cardCapacityGB = MutableStateFlow(prefs.getInt("capacity_gb", 64))
     val libraryColumns = MutableStateFlow(prefs.getInt("library_columns", 5))
+    val cameraClockSyncedAt = MutableStateFlow<Long?>(null)
+    val cameraClockSyncFailed = MutableStateFlow(false)
     val cardAlert = MutableStateFlow<String?>(null)
     val wifiState = MutableStateFlow("Wi-Fi manual: Freedconn")
     val playback = MutableStateFlow<PlaybackUi?>(null)
@@ -253,7 +255,9 @@ class R1App private constructor(private val app: Application) {
                 connected.value = true
                 connectionMessage.value = "Conectado"
                 libraryMessage.value = null
-                cameraMutex.withLock { client.syncClock() }
+                val clockOk = cameraMutex.withLock { client.syncClock() }
+                cameraClockSyncedAt.value = if (clockOk) System.currentTimeMillis() else null
+                cameraClockSyncFailed.value = !clockOk
                 loadSettings()
                 if (tab.value == R1Tab.LIBRARY) loadLibrary()
                 if (tab.value == R1Tab.RIDE) startPreviewIfAllowed()
@@ -529,7 +533,9 @@ class R1App private constructor(private val app: Application) {
         scope.launch {
             val ok = cameraMutex.withLock { client.formatCard() }
             if (ok) {
-                cameraMutex.withLock { client.syncClock() }
+                val clockOk = cameraMutex.withLock { client.syncClock() }
+                cameraClockSyncedAt.value = if (clockOk) System.currentTimeMillis() else null
+                cameraClockSyncFailed.value = !clockOk
                 remoteItems.value = emptyList()
                 thumbnails.value = emptyMap()
                 saveRemoteCache()
@@ -821,6 +827,16 @@ class R1App private constructor(private val app: Application) {
     }
 
     // ---- Wi-Fi direct request (Android advantage) ----
+    fun syncCameraClockNow() {
+        if (!connected.value) { libraryMessage.value = "Conectá con R1-Plus para sincronizar el reloj de la cámara."; return }
+        scope.launch {
+            val ok = cameraMutex.withLock { client.syncClock() }
+            cameraClockSyncedAt.value = if (ok) System.currentTimeMillis() else null
+            cameraClockSyncFailed.value = !ok
+            if (!ok) libraryMessage.value = "No se pudo sincronizar el reloj de la cámara."
+        }
+    }
+
     fun requestFreedconnWifi(password: String) {
         if (Build.VERSION.SDK_INT < 29) { wifiState.value = "Conectá manualmente a Freedconn en Ajustes"; return }
         try {

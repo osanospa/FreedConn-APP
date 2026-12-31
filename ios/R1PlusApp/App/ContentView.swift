@@ -73,7 +73,10 @@ struct ContentView: View {
                 cancelBluetoothProbe: model.cancelBluetoothProbe,
                 cardCapacityGB: model.cardCapacityGB,
                 selectCardCapacity: model.setCardCapacity,
-                generateTimeConfig: model.makeUserConfigFile
+                generateTimeConfig: model.makeUserConfigFile,
+                cameraClockSyncedAt: model.cameraClockSyncedAt,
+                cameraClockSyncFailed: model.cameraClockSyncFailed,
+                syncCameraClock: model.syncCameraClockNow
             )
             .tabItem { Label(LocalizedStringKey(PrimaryTab.device.titleKey), systemImage: PrimaryTab.device.systemImage) }
             .tag(AppDestination.device)
@@ -89,7 +92,10 @@ struct ContentView: View {
                 showLocalStorage: model.presentLocalStorage,
                 cardCapacityGB: model.cardCapacityGB,
                 selectCardCapacity: model.setCardCapacity,
-                generateTimeConfig: model.makeUserConfigFile
+                generateTimeConfig: model.makeUserConfigFile,
+                cameraClockSyncedAt: model.cameraClockSyncedAt,
+                cameraClockSyncFailed: model.cameraClockSyncFailed,
+                syncCameraClock: model.syncCameraClockNow
             )
                 .tabItem { Label(LocalizedStringKey(PrimaryTab.more.titleKey), systemImage: PrimaryTab.more.systemImage) }
                 .tag(AppDestination.more)

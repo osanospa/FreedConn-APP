@@ -920,6 +920,8 @@ private fun ConfigDialog(app: R1App, settings: List<SafeSetting>, onDismiss: () 
     val loading by app.settingsLoading.collectAsState()
     val message by app.settingsMessage.collectAsState()
     val capacity by app.cardCapacityGB.collectAsState()
+    val clockSyncedAt by app.cameraClockSyncedAt.collectAsState()
+    val clockFailed by app.cameraClockSyncFailed.collectAsState()
     val context = LocalContext.current
     var expandedHelp by remember { mutableStateOf<Long?>(null) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -957,18 +959,19 @@ private fun ConfigDialog(app: R1App, settings: List<SafeSetting>, onDismiss: () 
                             Hairline()
                             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Hora", fontSize = 17.sp, color = IOS.label)
-                                    Text("Genera userconfig.txt para copiar a la tarjeta (sin comando live verificado).", fontSize = 12.sp, color = IOS.secondary)
+                                    Text("Fecha y hora del intercom", fontSize = 17.sp, color = IOS.label)
+                                    Text(
+                                        when {
+                                            clockSyncedAt != null -> "Sincronizado: " + SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(Date(clockSyncedAt!!))
+                                            clockFailed -> "Falló la sincronización"
+                                            else -> "Sin sincronizar"
+                                        },
+                                        fontSize = 12.sp, color = IOS.secondary
+                                    )
                                 }
-                                TextButton({
-                                    try {
-                                        val f = java.io.File(app.mediaDir.parentFile, "userconfig.txt")
-                                        f.writeText("time=${SimpleDateFormat("yyyyMMddHHmmss", Locale.US).format(Date())}\n")
-                                        val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, android.net.Uri.fromFile(f))
-                                        context.startActivity(Intent.createChooser(intent, "Compartir userconfig.txt"))
-                                    } catch (_: Exception) {}
-                                }) { Text("Generar", color = IOS.blue) }
+                                TextButton({ app.syncCameraClockNow() }) { Text("Sincronizar", color = IOS.blue) }
                             }
+                            Text("Usa el comando oficial de hora por Wi‑Fi con la fecha y hora del teléfono; se envía también al conectar y después de formatear. Bluetooth es sólo audio y no ajusta el reloj.", fontSize = 12.sp, color = IOS.secondary, modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 14.dp))
                         }
                     }
                     if (loading && settings.isEmpty()) item { Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)); Text("Leyendo ajustes…", color = IOS.secondary) } }

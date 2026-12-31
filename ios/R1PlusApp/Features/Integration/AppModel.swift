@@ -202,6 +202,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var isDeletingAll = false
     @Published private(set) var isFormattingCard = false
     @Published private(set) var storageIsCurrent = false
+    @Published private(set) var cameraClockSyncedAt: Date?
+    @Published private(set) var cameraClockSyncFailed = false
     @Published var libraryActionMessage: String?
     var transientMessage: String? { snapshotMessage ?? libraryActionMessage }
     @Published private(set) var remotePlaybackPresentation: RemotePlaybackPresentation?
@@ -1118,7 +1120,9 @@ final class AppModel: ObservableObject {
             let formatted = await self.repository.storageReader.formatCard()
             self.isFormattingCard = false
             if formatted {
-                _ = await self.repository.storageReader.syncClock()
+                let clockSynced = await self.repository.storageReader.syncClock()
+                self.cameraClockSyncedAt = clockSynced ? Date() : nil
+                self.cameraClockSyncFailed = !clockSynced
                 let cleared = self.remoteLibraryItems
                 for item in cleared {
                     RemoteThumbnailCache.remove(fileNum: item.fileNum)
@@ -1154,6 +1158,22 @@ final class AppModel: ObservableObject {
             Task { await LibraryThumbnailCache.shared.remove(id: item.id) }
         } catch {
             libraryActionMessage = L10n.text("Recording could not be deleted")
+        }
+    }
+
+    func syncCameraClockNow() {
+        guard case .connected = repository.state else {
+            transactionMessage = L10n.text("Connect to R1-Plus to synchronize the camera clock.")
+            return
+        }
+        Task { [weak self] in
+            guard let self else { return }
+            let ok = await self.repository.storageReader.syncClock()
+            self.cameraClockSyncedAt = ok ? Date() : nil
+            self.cameraClockSyncFailed = !ok
+            if !ok {
+                self.transactionMessage = L10n.text("Could not synchronize the camera clock.")
+            }
         }
     }
 
@@ -1682,7 +1702,9 @@ final class AppModel: ObservableObject {
         remap()
         await repository.connect()
         if case .connected = repository.state {
-            _ = await repository.storageReader.syncClock()
+            let clockSynced = await repository.storageReader.syncClock()
+            cameraClockSyncedAt = clockSynced ? Date() : nil
+            cameraClockSyncFailed = !clockSynced
             if let fallback = SafeDeviceConfigurationReader.fallbackSettings() {
                 safeSettings = fallback
                 settingsPhase = .loaded
