@@ -204,6 +204,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var storageIsCurrent = false
     @Published private(set) var cameraClockSyncedAt: Date?
     @Published private(set) var cameraClockSyncFailed = false
+    @Published var formatAlertMessage: String?
     @Published var libraryActionMessage: String?
     var transientMessage: String? { snapshotMessage ?? libraryActionMessage }
     @Published private(set) var remotePlaybackPresentation: RemotePlaybackPresentation?
@@ -1139,10 +1140,12 @@ final class AppModel: ObservableObject {
                 }
                 self.refreshCardSpaceWarning()
                 self.libraryState = LibraryState.compose(local: self.mediaLibrary.scan(), remote: [])
-                self.libraryActionMessage = L10n.text("microSD card formatted")
+                self.libraryActionMessage = L10n.text("microSD card formatted successfully")
+                self.formatAlertMessage = L10n.text("microSD card formatted successfully")
             } else {
                 _ = await self.repository.storageReader.forceRecordModeAndRestartStreaming()
-                self.libraryActionMessage = L10n.text("microSD card could not be formatted")
+                self.libraryActionMessage = L10n.text("microSD card could not be formatted. Check the camera and try again.")
+                self.formatAlertMessage = L10n.text("microSD card could not be formatted. Check the camera and try again.")
             }
         }
     }

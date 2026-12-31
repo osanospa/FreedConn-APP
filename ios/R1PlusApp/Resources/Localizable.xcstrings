@@ -7904,6 +7904,38 @@
           }
         }
       }
+    },
+    "microSD card formatted successfully": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microSD card formatted successfully"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarjeta microSD formateada correctamente"
+          }
+        }
+      }
+    },
+    "microSD card could not be formatted. Check the camera and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microSD card could not be formatted. Check the camera and try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo formatear la tarjeta microSD. Verificá la cámara e intentá de nuevo."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

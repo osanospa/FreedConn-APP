@@ -99,6 +99,7 @@ class R1App private constructor(private val app: Application) {
     val libraryColumns = MutableStateFlow(prefs.getInt("library_columns", 5))
     val cameraClockSyncedAt = MutableStateFlow<Long?>(null)
     val cameraClockSyncFailed = MutableStateFlow(false)
+    val formatAlertMessage = MutableStateFlow<String?>(null)
     val cardAlert = MutableStateFlow<String?>(null)
     val wifiState = MutableStateFlow("Wi-Fi manual: Freedconn")
     val playback = MutableStateFlow<PlaybackUi?>(null)
@@ -523,9 +524,11 @@ class R1App private constructor(private val app: Application) {
                 thumbnails.value = emptyMap()
                 saveRemoteCache()
                 (thumbDir.listFiles() ?: emptyArray()).forEach { it.delete() }
-                libraryMessage.value = "Tarjeta microSD formateada"
+                libraryMessage.value = "Tarjeta microSD formateada correctamente"
+                formatAlertMessage.value = "Tarjeta microSD formateada correctamente"
             } else {
-                libraryMessage.value = "No se pudo formatear la tarjeta microSD"
+                libraryMessage.value = "No se pudo formatear la tarjeta microSD. Verificá la cámara e intentá de nuevo."
+                formatAlertMessage.value = "No se pudo formatear la tarjeta microSD. Verificá la cámara e intentá de nuevo."
             }
         }
     }

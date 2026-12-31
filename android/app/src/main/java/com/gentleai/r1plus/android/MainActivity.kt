@@ -623,6 +623,7 @@ private fun LibraryScreen(app: R1App) {
     val toast by app.toast.collectAsState()
     val connected by app.connected.collectAsState()
     val columns by app.libraryColumns.collectAsState()
+    val formatAlert by app.formatAlertMessage.collectAsState()
     var actionItem by remember { mutableStateOf<RemoteItem?>(null) }
     var localPlay by remember { mutableStateOf<LocalMedia?>(null) }
     var localAction by remember { mutableStateOf<LocalMedia?>(null) }
@@ -749,6 +750,14 @@ private fun LibraryScreen(app: R1App) {
             text = { Text("Esto borra todas las grabaciones de la tarjeta microSD y no se puede deshacer.", color = IOS.secondary) },
             confirmButton = { TextButton({ showDeleteAll = false; app.deleteAll() }) { Text("Formatear SD", color = IOS.red) } },
             dismissButton = { TextButton({ showDeleteAll = false }) { Text("Cancelar", color = IOS.blue) } }
+        )
+    }
+    formatAlert?.let { message ->
+        AlertDialog(
+            onDismissRequest = { app.formatAlertMessage.value = null }, containerColor = IOS.card,
+            title = { Text("microSD", color = IOS.label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) },
+            text = { Text(message, color = IOS.label) },
+            confirmButton = { TextButton({ app.formatAlertMessage.value = null }) { Text("OK", color = IOS.blue) } }
         )
     }
     localAction?.let { media ->

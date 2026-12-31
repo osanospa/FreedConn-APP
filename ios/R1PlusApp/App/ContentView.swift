@@ -118,6 +118,12 @@ struct ContentView: View {
         } message: {
             Text(model.cardSpaceWarningMessage)
         }
+        .alert(model.formatAlertMessage ?? "", isPresented: Binding(
+            get: { model.formatAlertMessage != nil },
+            set: { if !$0 { model.formatAlertMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) { model.formatAlertMessage = nil }
+        }
         .overlay(alignment: .top) {
             if let message = model.transientMessage {
                 Text(message)
