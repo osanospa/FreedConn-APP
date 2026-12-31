@@ -71,6 +71,8 @@ struct DeviceView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
         }
         .tint(R1Design.accent)
         .sheet(isPresented: $showsDiagnostics) {

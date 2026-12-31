@@ -23,6 +23,8 @@ struct RideConsoleView: View {
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 96)
+                .frame(maxWidth: 760)
+                .frame(maxWidth: .infinity)
             }
             .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle("Ride")

@@ -27,7 +27,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.gentleai.r1plus
         DEVELOPMENT_LANGUAGE: es
         INFOPLIST_KEY_CFBundleDevelopmentRegion: es
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: R1-Plus
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities

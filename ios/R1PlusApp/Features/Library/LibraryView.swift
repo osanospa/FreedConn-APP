@@ -23,6 +23,7 @@ struct LibraryView: View {
     @State private var playingItem: LocalMediaItem?
     @State private var actionItem: LibraryMediaItem?
     @State private var showFormatConfirmation = false
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private let presentationStore: LibraryPresentationStore
     private let calendar: Calendar
@@ -224,6 +225,8 @@ struct LibraryView: View {
                 selectedDay = days.first?.date
             }
         }
+        .frame(maxWidth: 1100)
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder private func daySelector(days: [LibraryDay], activeDay: LibraryDay?) -> some View {
@@ -244,7 +247,8 @@ struct LibraryView: View {
     }
 
     @ViewBuilder private func mediaCollection(_ items: [LibraryMediaItem], showFormat: Bool) -> some View {
-        if let count = presentation.columnCount {
+        if let baseCount = presentation.columnCount {
+            let count = horizontalSizeClass == .regular ? baseCount + 2 : baseCount
             ScrollView {
                 VStack(spacing: 16) {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: count), spacing: 12) {

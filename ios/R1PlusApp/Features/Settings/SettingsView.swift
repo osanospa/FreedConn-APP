@@ -73,6 +73,8 @@ struct SettingsView: View {
             .navigationTitle("More")
             .navigationBarTitleDisplayMode(.large)
             .listStyle(.insetGrouped)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
         }
         .tint(R1Design.accent)
         .sheet(item: $activeSheet) { sheet in
