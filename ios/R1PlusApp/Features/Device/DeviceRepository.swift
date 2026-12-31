@@ -281,63 +281,57 @@ actor DeviceStorageReader {
             recordModeRestoredAfterLastListing = restored
             return false
         }
-        // The camera formats the card and may briefly stop responding/restarting.
-        // Wait patiently without sending mode commands until it answers again.
+        // Wait until the camera is responsive again with a non-empty status payload.
         try? await Task.sleep(for: .seconds(2))
         var responsive = false
-        for _ in 0..<45 {
+        for _ in 0..<60 {
             if Task.isCancelled { break }
             do {
-                _ = try await client.request(group: 0, command: 3, payload: Data())
-                responsive = true
-                break
-            } catch {
-                try? await Task.sleep(for: .seconds(2))
-            }
+                let status = try await client.request(group: 0, command: 3, payload: Data())
+                if !status.trimmingTrailingNUL.isEmpty {
+                    responsive = true
+                    break
+                }
+            } catch { }
+            try? await Task.sleep(for: .seconds(2))
         }
-        if !responsive {
-            recordModeRestoredAfterLastListing = false
+        guard responsive else {
+            let restored = await restoreRecordMode(retryingForDownload: true)
+            recordModeRestoredAfterLastListing = restored
             return false
         }
         var restored = await restoreRecordMode(retryingForDownload: true)
         if restored {
             for _ in 0..<2 {
-                do {
-                    _ = try await client.request(group: 0, command: 4, payload: Data())
-                    break
-                } catch { try? await Task.sleep(for: .milliseconds(300)) }
+                do { _ = try await client.request(group: 0, command: 4, payload: Data()); break }
+                catch { try? await Task.sleep(for: .milliseconds(300)) }
             }
         }
-        try? await Task.sleep(for: .milliseconds(800))
+        try? await Task.sleep(for: .seconds(1))
         var empty = false
-        do {
-            _ = try await client.request(group: 0, command: 0, payload: Data([2]))
-            let listing = try await readCurrentModeListing()
-            if case let .available(items, _) = listing, items.isEmpty {
-                lastPlaybackListing = listing
-                empty = true
-            }
-        } catch {
-            empty = false
-        }
-        if !empty {
-            if let listing = try? await readCurrentModeListingFreshAfterFormat() {
+        for _ in 0..<10 {
+            if Task.isCancelled { break }
+            do {
+                _ = try await client.request(group: 0, command: 0, payload: Data([2]))
+                let listing = try await readCurrentModeListing()
                 if case let .available(items, _) = listing, items.isEmpty {
                     lastPlaybackListing = listing
                     empty = true
+                    break
                 }
-            }
+            } catch { }
+            restored = await restoreRecordMode(retryingForDownload: true)
+            try? await Task.sleep(for: .seconds(1))
         }
         restored = await restoreRecordMode(retryingForDownload: true)
-        if restored { _ = try? await client.request(group: 0, command: 4, payload: Data()) }
+        if restored {
+            for _ in 0..<2 {
+                do { _ = try await client.request(group: 0, command: 4, payload: Data()); break }
+                catch { try? await Task.sleep(for: .milliseconds(300)) }
+            }
+        }
         recordModeRestoredAfterLastListing = restored
         return empty && restored
-    }
-
-    private func readCurrentModeListingFreshAfterFormat() async throws -> DeviceMediaListing {
-        _ = try await client.request(group: 0, command: 0, payload: Data([2]))
-        defer { Task { _ = await restoreRecordMode() } }
-        return try await readCurrentModeListing()
     }
 
     func deleteFiles(fileNums: [UInt16]) async -> IntercomDeleteOutcome {

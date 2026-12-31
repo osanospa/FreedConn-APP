@@ -195,7 +195,6 @@ class R1Client(val host: String = "192.168.25.1") {
 
     fun formatCard(): Boolean {
         var entered = false
-        var formattedAck = false
         try {
             setMode(3)
             entered = true
@@ -206,25 +205,21 @@ class R1Client(val host: String = "192.168.25.1") {
                 write(0)
             }.toByteArray()
             request(4, 1, payload)
-            formattedAck = true
         } catch (_: Exception) {
-            formattedAck = false
-        }
-        if (!formattedAck) {
             if (entered) restoreRecordMode(8)
             return false
         }
-        // Wait for the camera to finish formatting and answer status again.
         Thread.sleep(2000)
         var responsive = false
-        for (attempt in 0 until 45) {
+        for (attempt in 0 until 60) {
             try {
-                request(0, 3)
-                responsive = true
-                break
-            } catch (_: Exception) {
-                Thread.sleep(2000)
-            }
+                val status = request(0, 3)
+                if (status.isNotEmpty() && status.any { it.toInt() != 0 }) {
+                    responsive = true
+                    break
+                }
+            } catch (_: Exception) { }
+            Thread.sleep(2000)
         }
         if (!responsive) {
             restoreRecordMode(8)
@@ -234,12 +229,19 @@ class R1Client(val host: String = "192.168.25.1") {
         if (restored) {
             try { restartStreaming() } catch (_: Exception) { }
         }
-        Thread.sleep(800)
-        val empty = try {
-            val items = readListing()
-            items.isEmpty()
-        } catch (_: Exception) { false }
-        if (!empty) restored = restoreRecordMode(4)
+        Thread.sleep(1000)
+        var empty = false
+        for (attempt in 0 until 10) {
+            try {
+                setMode(2)
+                val items = readListing()
+                if (items.isEmpty()) { empty = true; break }
+            } catch (_: Exception) { }
+            restoreRecordMode(8)
+            Thread.sleep(1000)
+        }
+        restored = restoreRecordMode(8)
+        if (restored) { try { restartStreaming() } catch (_: Exception) { } }
         return empty && restored
     }
 
